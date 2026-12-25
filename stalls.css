@@ -1,0 +1,30 @@
+[hidden] { display:none!important }
+#market { max-width:1600px; margin:auto; padding:24px; }
+.market-heading, .offer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#market h2 { margin:0; font-size:26px; color:#fcd679; }
+#market p { color:var(--muted); margin:6px 0 18px; font-size:14px; }
+#market-filters { display:flex; gap:12px; flex-wrap:wrap; align-items:end; padding:16px; background:var(--panel); border:1px solid var(--border); border-radius:12px; }
+#market label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:600; flex:1 1 135px; min-width:0; }
+#market label.search-all { flex:3 1 285px; }
+#market input, #market select, #market button { color:var(--text); background:var(--bg); border:1px solid #35435b; border-radius:7px; padding:9px; font-family:inherit; font-size:14px; min-width:0; height:38px; }
+#market button { cursor:pointer; background:var(--panel2); }
+#market button:hover { border-color:#fbbf24; }
+#market-status { margin:18px 0 12px!important; }
+#market-rows { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,335px),1fr)); gap:12px; align-items:start; }
+#market article { overflow-wrap:anywhere; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--panel); }
+#market h3 { margin:0 0 8px; color:#fff; font-size:17px; }
+#market .price { color:#fcd679; font-weight:650; font-variant-numeric:tabular-nums; text-align:right; }
+#market .offer { font-size:14px; margin-bottom:12px; }
+#market .seller { border-top:1px solid var(--border); padding-top:12px; color:#93c5fd; font-size:14px; }
+#market .sign { margin:5px 0; font-size:14px; }
+#market .meta { font-size:12px; color:var(--muted); }
+#market summary { cursor:pointer; font-size:13px; margin-top:10px; color:#b4c9ee; }
+#market .attributes { white-space:pre-wrap; font-size:13px; line-height:1.55; padding:10px; background:var(--bg); margin-top:8px; border-radius:6px; }
+#market .bonus { color:#74e4a4; }
+#more-listings { display:block; margin:18px auto; }
+@media(max-width:600px) {
+ #market { padding:14px; }
+ #market-filters { padding:10px; }
+ #market label { flex-basis:110px; }
+ body:has(#market:not([hidden])) .toolbar { position:static; }
+}
