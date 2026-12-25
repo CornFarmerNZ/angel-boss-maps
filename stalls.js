@@ -30,7 +30,21 @@
     article.append(offer, element('div',s.owner+' · '+s.type+' stall','seller'),
       element('div',s.title || 'Untitled stall','sign'),
       element('div',s.realm+' · '+stamp(s.time),'meta'));
-    if (i.details) {
+    if (i.equipment) {
+      const {piercings, gems, bonuses, durability, uses} = i.equipment;
+      const cond = [];
+      if (durability) cond.push('Durability ' + durability);
+      if (uses) cond.push('Remaining uses: ' + uses);
+      if (cond.length) article.append(element('div', cond.join(' · '), 'meta'));
+      if (bonuses.length) article.append(element('div','Base bonuses · '+bonuses.join(' · '),'bonus modifiers'));
+      if (piercings) {
+        const counts = new Map();
+        for (const gem of gems) counts.set(gem,(counts.get(gem)||0)+1);
+        const group = element('div',gems.length+' / '+piercings+' piercings filled','gems');
+        for (const [gem,count] of counts) group.append(element('div',gem+(count>1?' × '+count:'')));
+        article.append(group);
+      }
+    } else if (i.details) {
       const disclosure = document.createElement('details');
       const sockets = i.details.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
       disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(i.details));
@@ -43,6 +57,7 @@
     const query = value('market-search').toLowerCase().trim().split(/\s+/);
     const seen = new Set(), matches = [];
     const min = Number(value('minimum')), max = Number(value('maximum') || Infinity);
+    const enhancement = Number(value('min-enhancement')), piercings = Number(value('min-piercings'));
     for (const stall of data) {
       const key = JSON.stringify([stall.realm,stall.owner]);
       if (seen.has(key) && !$('versions').selectedIndex) continue;
@@ -53,8 +68,11 @@
         if (value('side') && side !== value('side')) continue;
         if (value('currency') && item.currency !== value('currency')) continue;
         if (item.price < min || item.price > max) continue;
+        const level = item.equipment?.enhancement ?? Number(item.name.match(/\(\+(\d+)\)/)?.[1] || 0);
+        const holes = item.equipment?.piercings ?? Number((item.details || '').match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
+        if (level < enhancement || holes < piercings) continue;
         const text = [stall.realm,stall.owner,stall.title,stall.type,item.name,item.id,
-          item.details.replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
+          (item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
         if (query.every(word => text.includes(word))) matches.push({stall,item,side});
       }
     }
