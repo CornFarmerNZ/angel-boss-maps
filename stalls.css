@@ -22,6 +22,9 @@
 #market summary { cursor:pointer; font-size:13px; margin-top:10px; color:#b4c9ee; }
 #market .attributes { white-space:pre-wrap; font-size:13px; line-height:1.55; padding:10px; background:var(--bg); margin-top:8px; border-radius:6px; }
 #market .bonus { color:#74e4a4; }
+#market .modifiers, #market .gems { font-size:13px; margin-top:10px; line-height:1.5; }
+#market .gems { color:#c4b5fd; }
+#market .gems div { color:var(--text); }
 #more-listings { display:block; margin:18px auto; }
 @media(max-width:600px) {
  #market { padding:14px; }
