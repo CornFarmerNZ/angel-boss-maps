@@ -20,14 +20,34 @@
     return enh ? `${base} (+${enh})` : base;
   }
   function itemTooltip(item) {
-    const live = (item.details || '').trim();
-    const isFullLive = /\b(?:Item LV\.|Weight:|ATK\s+\+|DEF\s+\+|MATK\s+\+|MDEF\s+\+|Socketed Gems)\b/i.test(live);
-    if (isFullLive) return live;
-    const base = catalog?.[item.id]?.[1] || '';
-    if (item.equipment) return base || live;
-    if (base && live) return base + '\n\n' + live;
-    return base || live;
+    return catalog?.[item.id]?.[1] || (item.details || '').trim();
   }
+  const tip = element('div', '', '');
+  tip.id = 'item-tooltip';
+  tip.hidden = true;
+  document.body.append(tip);
+  function positionTip(x, y) {
+    const pad = 12, gap = 16;
+    const rect = tip.getBoundingClientRect();
+    let left = x + gap;
+    let top = y + gap;
+    if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, x - rect.width - gap);
+    if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, y - rect.height - gap);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function showTip(item, name, text, x, y) {
+    if (!text) return;
+    const head = element('div', '', 'tip-head');
+    const img = icon(item, name);
+    if (img) head.append(img);
+    head.append(element('div', name, 'tip-title'));
+    tip.replaceChildren(head, attributes(text));
+    tip.hidden = false;
+    positionTip(x, y);
+  }
+  function hideTip() { tip.hidden = true; }
+  window.addEventListener('scroll', hideTip, {passive: true});
   function icon(item, name) {
     const idx = icons?.items?.[item.id];
     if (idx == null) return null;
@@ -84,16 +104,25 @@
         for (const [gem,count] of counts) group.append(element('div',gem+(count>1?' × '+count:'')));
         article.append(group);
       }
+    } else if (i.details) {
+      const disclosure = document.createElement('details');
+      const sockets = i.details.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
+      disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(i.details));
+      article.append(disclosure);
     }
     if (tooltip) {
-      const disclosure = document.createElement('details');
-      const sockets = tooltip.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
-      disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(tooltip));
-      article.append(disclosure);
+      article.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'touch') showTip(i, name, tooltip, e.clientX, e.clientY);
+      });
+      article.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'touch' && !tip.hidden) positionTip(e.clientX, e.clientY);
+      });
+      article.addEventListener('pointerleave', hideTip);
     }
     return article;
   }
   function render() {
+    hideTip();
     const value = id => $(id).value;
     const query = value('market-search').toLowerCase().trim().split(/\s+/);
     const seen = new Set(), matches = [];
