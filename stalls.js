@@ -4,12 +4,29 @@
   const fmt = new Intl.NumberFormat();
   const stamp = value => new Date(value).toLocaleString();
   const colour = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
-  let data = [], limit = 60, pending = false, error = '';
+  let data = [], limit = 60, pending = false, error = '', icons = null;
   function element(tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     node.textContent = text;
     return node;
+  }
+  function icon(item) {
+    const idx = icons?.items?.[item.id];
+    if (idx == null) return null;
+    const perSheet = icons.cols * icons.rows;
+    const sheet = Math.floor(idx / perSheet);
+    const local = idx % perSheet;
+    const col = local % icons.cols;
+    const row = Math.floor(local / icons.cols);
+    const frame = element('span', '', 'item-icon-frame');
+    const sprite = element('span', '', 'item-icon');
+    sprite.setAttribute('role', 'img');
+    sprite.setAttribute('aria-label', item.name);
+    sprite.style.backgroundImage = `url("item_icons/sheet_${sheet}.png")`;
+    sprite.style.backgroundPosition = `${-col * icons.cell}px ${-row * icons.cell}px`;
+    frame.append(sprite);
+    return frame;
   }
   function attributes(raw) {
     const box = element('div', '', 'attributes');
@@ -23,11 +40,17 @@
   }
   function card({stall:s, item:i, side}) {
     const article = element('article','');
-    article.append(element('h3', i.name));
+    const head = element('div','','item-head');
+    const img = icon(i);
+    if (img) head.append(img);
+    const main = element('div','','item-main');
+    main.append(element('h3', i.name));
     const offer = element('div','','offer');
     offer.append(element('span', side + ' × ' + fmt.format(i.quantity)),
       element('span', fmt.format(i.price) + (i.currency === 'Gold' ? ' ' : ' × ') + i.currency,'price'));
-    article.append(offer, element('div',s.owner+' · '+s.type+' stall','seller'),
+    main.append(offer);
+    head.append(main);
+    article.append(head, element('div',s.owner+' · '+s.type+' stall','seller'),
       element('div',s.title || 'Untitled stall','sign'),
       element('div',s.realm+' · '+stamp(s.time),'meta'));
     if (i.equipment) {
@@ -88,8 +111,20 @@
       error ? '' : 'No stalls have been recorded yet.');
   }
   const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
+  const ICONS_URL = 'item_icons/index.json';
+  let iconsPromise = null;
+  function loadIcons() {
+    if (icons || iconsPromise) return;
+    iconsPromise = fetch(ICONS_URL).then(r => r.ok ? r.json() : null).then(next => {
+      if (next && next.items) {
+        icons = next;
+        if (data.length) render();
+      }
+    }).catch(() => {});
+  }
   async function refresh() {
     if (pending || market.hidden) return;
+    loadIcons();
     pending = true;
     if (!data.length) status.textContent = 'Loading listings…';
     try {

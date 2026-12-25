@@ -12,10 +12,14 @@
 #market-status { margin:18px 0 12px!important; }
 #market-rows { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,335px),1fr)); gap:12px; align-items:start; }
 #market article { overflow-wrap:anywhere; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--panel); }
-#market h3 { margin:0 0 8px; color:#fff; font-size:17px; }
+#market .item-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+#market .item-icon-frame { width:46px; height:46px; flex-shrink:0; display:grid; place-items:center; background:var(--bg); border:1px solid var(--border); border-radius:8px; }
+#market .item-icon { width:40px; height:40px; display:block; background-repeat:no-repeat; image-rendering:pixelated; }
+#market .item-main { flex:1; min-width:0; }
+#market h3 { margin:0 0 6px; color:#fff; font-size:17px; }
 #market .offer > :first-child { flex-shrink:0; }
 #market .price { color:#fcd679; font-weight:650; font-variant-numeric:tabular-nums; text-align:right; }
-#market .offer { font-size:14px; margin-bottom:12px; }
+#market .offer { font-size:14px; }
 #market .seller { border-top:1px solid var(--border); padding-top:12px; color:#93c5fd; font-size:14px; }
 #market .sign { margin:5px 0; font-size:14px; }
 #market .meta { font-size:12px; color:var(--muted); }
