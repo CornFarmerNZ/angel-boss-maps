@@ -26,13 +26,13 @@
     article.append(element('h3', i.name));
     const offer = element('div','','offer');
     offer.append(element('span', side + ' × ' + fmt.format(i.quantity)),
-      element('span', fmt.format(i.price) + ' ' + i.currency,'price'));
+      element('span', fmt.format(i.price) + (i.currency === 'Gold' ? ' ' : ' × ') + i.currency,'price'));
     article.append(offer, element('div',s.owner+' · '+s.type+' stall','seller'),
       element('div',s.title || 'Untitled stall','sign'),
       element('div',s.realm+' · '+stamp(s.time),'meta'));
     if (i.details) {
       const disclosure = document.createElement('details');
-      const sockets = i.details.match(/Socketed Gems\s*\(\d+\/\d+\)/i);
+      const sockets = i.details.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
       disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(i.details));
       article.append(disclosure);
     }
@@ -64,7 +64,7 @@
       (order === 1 ? 1 : -1) * (a.item.price-b.item.price));
     rows.replaceChildren(...matches.slice(0,limit).map(card));
     $('more-listings').hidden = matches.length <= limit;
-    status.textContent = error + (data.length ? (matches.length ? fmt.format(matches.length)+' listings' :
+    status.textContent = error + (data.length ? (matches.length ? fmt.format(matches.length)+(matches.length === 1 ? ' listing' : ' listings') :
       'No listings match these filters.') + ' · Latest change '+stamp(data[0].time) +
       (order === 1 || order === 2 ? ' · Prices sorted within each currency' : '') :
       error ? '' : 'No stalls have been recorded yet.');
