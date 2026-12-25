@@ -87,12 +87,13 @@
       (order === 1 || order === 2 ? ' · Prices sorted within each currency' : '') :
       error ? '' : 'No stalls have been recorded yet.');
   }
+  const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
   async function refresh() {
     if (pending || market.hidden) return;
     pending = true;
     if (!data.length) status.textContent = 'Loading listings…';
     try {
-      const response = await fetch('stalls.json',{cache:'no-store'});
+      const response = await fetch(DATA_URL,{cache:'no-store'});
       if (!response.ok) throw Error();
       const next = await response.json();
       if (!Array.isArray(next)) throw Error();
