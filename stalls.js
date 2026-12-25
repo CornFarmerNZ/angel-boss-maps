@@ -156,7 +156,7 @@
     const enhancement = Number(value('min-enhancement')), piercings = Number(value('min-piercings'));
     for (const stall of data) {
       const key = JSON.stringify([stall.realm,stall.owner]);
-      if (seen.has(key) && !$('versions').selectedIndex) continue;
+      if (seen.has(key)) continue;
       seen.add(key);
       if (ownerFilter && stall.owner.toLowerCase() !== ownerFilter) continue;
       if (value('kind') && value('kind') !== stall.type) continue;
