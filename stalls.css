@@ -21,7 +21,9 @@
 #market .offer > :first-child { flex-shrink:0; }
 #market .price { color:#fcd679; font-weight:650; font-variant-numeric:tabular-nums; text-align:right; }
 #market .offer { font-size:14px; }
-#market .seller { border-top:1px solid var(--border); padding-top:12px; color:#93c5fd; font-size:14px; }
+#market .seller { border-top:1px solid var(--border); padding-top:12px; color:#93c5fd; font-size:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#market .stall-link { color:#fcd679; font-size:12px; font-weight:600; text-decoration:none; flex-shrink:0; }
+#market .stall-link:hover { text-decoration:underline; }
 #market .sign { margin:5px 0; font-size:14px; }
 #market .meta { font-size:12px; color:var(--muted); }
 #market summary { cursor:pointer; font-size:13px; margin-top:10px; color:#b4c9ee; }
