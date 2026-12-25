@@ -4,14 +4,31 @@
   const fmt = new Intl.NumberFormat();
   const stamp = value => new Date(value).toLocaleString();
   const colour = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
-  let data = [], limit = 60, pending = false, error = '', icons = null;
+  let data = [], limit = 60, pending = false, error = '', icons = null, catalog = null;
   function element(tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     node.textContent = text;
     return node;
   }
-  function icon(item) {
+  function itemName(item) {
+    const raw = item.name || '';
+    if (raw && !/^Item #\d+$/i.test(raw)) return raw;
+    const base = catalog?.[item.id]?.[0];
+    if (!base) return raw || ('Item #' + item.id);
+    const enh = item.equipment?.enhancement;
+    return enh ? `${base} (+${enh})` : base;
+  }
+  function itemTooltip(item) {
+    const live = (item.details || '').trim();
+    const isFullLive = /\b(?:Item LV\.|Weight:|ATK\s+\+|DEF\s+\+|MATK\s+\+|MDEF\s+\+|Socketed Gems)\b/i.test(live);
+    if (isFullLive) return live;
+    const base = catalog?.[item.id]?.[1] || '';
+    if (item.equipment) return base || live;
+    if (base && live) return base + '\n\n' + live;
+    return base || live;
+  }
+  function icon(item, name) {
     const idx = icons?.items?.[item.id];
     if (idx == null) return null;
     const perSheet = icons.cols * icons.rows;
@@ -22,7 +39,7 @@
     const frame = element('span', '', 'item-icon-frame');
     const sprite = element('span', '', 'item-icon');
     sprite.setAttribute('role', 'img');
-    sprite.setAttribute('aria-label', item.name);
+    sprite.setAttribute('aria-label', name);
     sprite.style.backgroundImage = `url("item_icons/sheet_${sheet}.png")`;
     sprite.style.backgroundPosition = `${-col * icons.cell}px ${-row * icons.cell}px`;
     frame.append(sprite);
@@ -38,13 +55,13 @@
     }
     return box;
   }
-  function card({stall:s, item:i, side}) {
+  function card({stall:s, item:i, side, name, tooltip}) {
     const article = element('article','');
     const head = element('div','','item-head');
-    const img = icon(i);
+    const img = icon(i, name);
     if (img) head.append(img);
     const main = element('div','','item-main');
-    main.append(element('h3', i.name));
+    main.append(element('h3', name));
     const offer = element('div','','offer');
     offer.append(element('span', side + ' × ' + fmt.format(i.quantity)),
       element('span', fmt.format(i.price) + (i.currency === 'Gold' ? ' ' : ' × ') + i.currency,'price'));
@@ -67,10 +84,11 @@
         for (const [gem,count] of counts) group.append(element('div',gem+(count>1?' × '+count:'')));
         article.append(group);
       }
-    } else if (i.details) {
+    }
+    if (tooltip) {
       const disclosure = document.createElement('details');
-      const sockets = i.details.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
-      disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(i.details));
+      const sockets = tooltip.replace(colour,'').match(/Socketed Gems\s*\(\d+\/\d+\)/i);
+      disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(tooltip));
       article.append(disclosure);
     }
     return article;
@@ -91,16 +109,18 @@
         if (value('side') && side !== value('side')) continue;
         if (value('currency') && item.currency !== value('currency')) continue;
         if (item.price < min || item.price > max) continue;
-        const level = item.equipment?.enhancement ?? Number(item.name.match(/\(\+(\d+)\)/)?.[1] || 0);
-        const holes = item.equipment?.piercings ?? Number((item.details || '').match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
+        const name = itemName(item);
+        const tooltip = itemTooltip(item);
+        const level = item.equipment?.enhancement ?? Number(name.match(/\(\+(\d+)\)/)?.[1] || 0);
+        const holes = item.equipment?.piercings ?? Number(tooltip.match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
         if (level < enhancement || holes < piercings) continue;
-        const text = [stall.realm,stall.owner,stall.title,stall.type,item.name,item.id,
-          (item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
-        if (query.every(word => text.includes(word))) matches.push({stall,item,side});
+        const text = [stall.realm,stall.owner,stall.title,stall.type,name,item.id,
+          tooltip.replace(colour,''),(item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
+        if (query.every(word => text.includes(word))) matches.push({stall,item,side,name,tooltip});
       }
     }
     const order = $('order').selectedIndex;
-    if (order === 3) matches.sort((a,b) => a.item.name.localeCompare(b.item.name));
+    if (order === 3) matches.sort((a,b) => a.name.localeCompare(b.name));
     else if (order) matches.sort((a,b) => a.item.currency.localeCompare(b.item.currency) ||
       (order === 1 ? 1 : -1) * (a.item.price-b.item.price));
     rows.replaceChildren(...matches.slice(0,limit).map(card));
@@ -112,19 +132,23 @@
   }
   const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
   const ICONS_URL = 'item_icons/index.json';
-  let iconsPromise = null;
-  function loadIcons() {
-    if (icons || iconsPromise) return;
-    iconsPromise = fetch(ICONS_URL).then(r => r.ok ? r.json() : null).then(next => {
-      if (next && next.items) {
-        icons = next;
-        if (data.length) render();
-      }
-    }).catch(() => {});
+  const DETAILS_URL = 'item_icons/details.json';
+  let assetsPromise = null;
+  function loadAssets() {
+    if ((icons && catalog) || assetsPromise) return;
+    assetsPromise = Promise.all([
+      icons ? null : fetch(ICONS_URL).then(r => r.ok ? r.json() : null).catch(() => null),
+      catalog ? null : fetch(DETAILS_URL).then(r => r.ok ? r.json() : null).catch(() => null),
+    ]).then(([nextIcons, nextCatalog]) => {
+      let changed = false;
+      if (nextIcons && nextIcons.items) { icons = nextIcons; changed = true; }
+      if (nextCatalog) { catalog = nextCatalog; changed = true; }
+      if (changed && data.length) render();
+    });
   }
   async function refresh() {
     if (pending || market.hidden) return;
-    loadIcons();
+    loadAssets();
     pending = true;
     if (!data.length) status.textContent = 'Loading listings…';
     try {
