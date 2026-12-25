@@ -2,25 +2,85 @@
   const $ = id => document.getElementById(id);
   const market = $('market'), rows = $('market-rows'), status = $('market-status');
   const fmt = new Intl.NumberFormat();
-  const stamp = value => new Date(value).toLocaleString();
+  const stamp = value => {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? 'Unknown time' : d.toLocaleString();
+  };
   const colour = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
-  let data = [], limit = 60, pending = false, error = '', icons = null, catalog = null;
+  let data = [], lastPayload = '', limit = 60, pending = false, error = '', icons = null, catalog = null;
   function element(tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     node.textContent = text;
     return node;
   }
+  function finiteNum(value, fallback = 0) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function normalizeEquipment(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    return {
+      enhancement: finiteNum(raw.enhancement, 0),
+      piercings: finiteNum(raw.piercings, 0),
+      gems: Array.isArray(raw.gems) ? raw.gems.filter(g => typeof g === 'string') : [],
+      bonuses: Array.isArray(raw.bonuses) ? raw.bonuses.filter(b => typeof b === 'string') : [],
+      durability: typeof raw.durability === 'string' ? raw.durability : '',
+      uses: raw.uses != null ? finiteNum(raw.uses, 0) : 0,
+    };
+  }
+  function normalizeItem(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const rawId = raw.id;
+    let id = null;
+    if (typeof rawId === 'number' && Number.isInteger(rawId) && rawId >= 0) id = rawId;
+    else if (typeof rawId === 'string' && /^\d+$/.test(rawId)) id = Number(rawId);
+    return {
+      id,
+      name: typeof raw.name === 'string' ? raw.name : '',
+      quantity: finiteNum(raw.quantity, 0),
+      price: finiteNum(raw.price, 0),
+      currency: typeof raw.currency === 'string' ? raw.currency : '',
+      buying: Boolean(raw.buying),
+      details: typeof raw.details === 'string' ? raw.details : '',
+      equipment: normalizeEquipment(raw.equipment),
+    };
+  }
+  function normalizeStalls(raw) {
+    if (!Array.isArray(raw)) throw new Error('Invalid stalls payload');
+    const out = [];
+    for (const stall of raw) {
+      if (!stall || typeof stall !== 'object' || Array.isArray(stall)) continue;
+      if (!Array.isArray(stall.items)) continue;
+      const items = [];
+      for (const item of stall.items) {
+        const normalized = normalizeItem(item);
+        if (normalized) items.push(normalized);
+      }
+      out.push({
+        realm: typeof stall.realm === 'string' ? stall.realm : '',
+        owner: typeof stall.owner === 'string' ? stall.owner : '',
+        title: typeof stall.title === 'string' ? stall.title : '',
+        type: typeof stall.type === 'string' ? stall.type : '',
+        time: typeof stall.time === 'string' || typeof stall.time === 'number' ? stall.time : '',
+        items,
+      });
+    }
+    if (raw.length > 0 && out.length === 0) throw new Error('No valid stalls in payload');
+    return out;
+  }
   function itemName(item) {
     const raw = item.name || '';
     if (raw && !/^Item #\d+$/i.test(raw)) return raw;
-    const base = catalog?.[item.id]?.[0];
-    if (!base) return raw || ('Item #' + item.id);
+    const entry = item.id != null ? catalog?.get(String(item.id)) : null;
+    const base = entry?.[0];
+    if (!base) return raw || (item.id != null ? 'Item #' + item.id : 'Unknown item');
     const enh = item.equipment?.enhancement;
     return enh ? `${base} (+${enh})` : base;
   }
   function itemTooltip(item) {
-    return catalog?.[item.id]?.[1] || (item.details || '').trim();
+    const entry = item.id != null ? catalog?.get(String(item.id)) : null;
+    return entry?.[1] || (item.details || '').trim();
   }
   const tip = element('div', '', '');
   tip.id = 'item-tooltip';
@@ -49,8 +109,9 @@
   function hideTip() { tip.hidden = true; }
   window.addEventListener('scroll', hideTip, {passive: true});
   function icon(item, name) {
-    const idx = icons?.items?.[item.id];
-    if (idx == null) return null;
+    if (!icons || item.id == null) return null;
+    const idx = icons.items.get(String(item.id));
+    if (!Number.isInteger(idx) || idx < 0) return null;
     const perSheet = icons.cols * icons.rows;
     const sheet = Math.floor(idx / perSheet);
     const local = idx % perSheet;
@@ -76,7 +137,9 @@
     return box;
   }
   function filterByStall(s) {
-    $('market-search').value = /\s/.test(s.owner) ? `owner:"${s.owner}"` : `owner:${s.owner}`;
+    const owner = s.owner || '';
+    $('market-search').value = !owner ? '' :
+      /[\s"\\]/.test(owner) ? `owner:"${owner.replace(/([\\"])/g, '\\$1')}"` : `owner:${owner}`;
     $('kind').value = s.type || '';
     $('side').value = '';
     $('currency').value = '';
@@ -146,14 +209,17 @@
     const value = id => $(id).value;
     let rawQuery = value('market-search').trim();
     let ownerFilter = '';
-    rawQuery = rawQuery.replace(/(?:^|\s)owner:(?:"([^"]+)"|(\S+))/gi, (_, quoted, bare) => {
-      ownerFilter = (quoted || bare || '').toLowerCase();
+    rawQuery = rawQuery.replace(/(?:^|\s)owner:(?:"((?:\\.|[^"\\])*)"|(\S+))/gi, (_, quoted, bare) => {
+      ownerFilter = (quoted != null ? quoted.replace(/\\(.)/g, '$1') : (bare || '')).toLowerCase();
       return '';
     }).trim();
     const query = rawQuery ? rawQuery.toLowerCase().split(/\s+/) : [];
     const seen = new Set(), matches = [];
-    const min = Number(value('minimum')), max = Number(value('maximum') || Infinity);
-    const enhancement = Number(value('min-enhancement')), piercings = Number(value('min-piercings'));
+    const min = finiteNum(value('minimum'), 0);
+    const maxRaw = value('maximum');
+    const max = maxRaw === '' ? Infinity : finiteNum(maxRaw, Infinity);
+    const enhancement = finiteNum(value('min-enhancement'), 0);
+    const piercings = finiteNum(value('min-piercings'), 0);
     for (const stall of data) {
       const key = JSON.stringify([stall.realm,stall.owner]);
       if (seen.has(key)) continue;
@@ -170,7 +236,7 @@
         const level = item.equipment?.enhancement ?? Number(name.match(/\(\+(\d+)\)/)?.[1] || 0);
         const holes = item.equipment?.piercings ?? Number(tooltip.match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
         if (level < enhancement || holes < piercings) continue;
-        const text = [stall.realm,stall.owner,stall.title,stall.type,name,item.id,
+        const text = [stall.realm,stall.owner,stall.title,stall.type,name,item.id ?? '',
           tooltip.replace(colour,''),(item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
         if (query.every(word => text.includes(word))) matches.push({stall,item,side,name,tooltip});
       }
@@ -197,10 +263,33 @@
       catalog ? null : fetch(DETAILS_URL).then(r => r.ok ? r.json() : null).catch(() => null),
     ]).then(([nextIcons, nextCatalog]) => {
       let changed = false;
-      if (nextIcons && nextIcons.items) { icons = nextIcons; changed = true; }
-      if (nextCatalog) { catalog = nextCatalog; changed = true; }
+      if (nextIcons && typeof nextIcons === 'object' && !Array.isArray(nextIcons) &&
+          Number.isInteger(nextIcons.cols) && nextIcons.cols > 0 &&
+          Number.isInteger(nextIcons.rows) && nextIcons.rows > 0 &&
+          Number.isInteger(nextIcons.cell) && nextIcons.cell > 0 &&
+          nextIcons.items && typeof nextIcons.items === 'object' && !Array.isArray(nextIcons.items)) {
+        const itemsMap = new Map();
+        for (const [k, v] of Object.entries(nextIcons.items)) {
+          if (Number.isInteger(v) && v >= 0) itemsMap.set(k, v);
+        }
+        icons = { cols: nextIcons.cols, rows: nextIcons.rows, cell: nextIcons.cell, items: itemsMap };
+        changed = true;
+      }
+      if (nextCatalog && typeof nextCatalog === 'object' && !Array.isArray(nextCatalog)) {
+        const catalogMap = new Map();
+        for (const [k, v] of Object.entries(nextCatalog)) {
+          if (Array.isArray(v)) {
+            catalogMap.set(k, [
+              typeof v[0] === 'string' ? v[0] : '',
+              typeof v[1] === 'string' ? v[1] : '',
+            ]);
+          }
+        }
+        catalog = catalogMap;
+        changed = true;
+      }
       if (changed && data.length) render();
-    });
+    }).finally(() => { assetsPromise = null; });
   }
   async function refresh() {
     if (pending || market.hidden) return;
@@ -208,15 +297,15 @@
     pending = true;
     if (!data.length) status.textContent = 'Loading listings…';
     try {
-      const response = await fetch(DATA_URL,{cache:'no-store'});
-      if (!response.ok) throw Error();
-      const next = await response.json();
-      if (!Array.isArray(next)) throw Error();
-      if (error || !data.length || next[0]?.time !== data[0]?.time || next.length !== data.length) {
-        error = '';
-        data = next;
-        render();
-      }
+      const response = await fetch(DATA_URL,{cache:'no-cache'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const text = await response.text();
+      if (!error && data.length && text === lastPayload) return;
+      const normalized = normalizeStalls(JSON.parse(text));
+      error = '';
+      lastPayload = text;
+      data = normalized;
+      render();
     } catch {
       error = 'Refresh failed. '+(data.length?'Showing earlier results. ':'Try again shortly.');
       render();
