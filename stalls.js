@@ -4,14 +4,51 @@
   const fmt = new Intl.NumberFormat();
   const stamp = value => new Date(value).toLocaleString();
   const colour = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
-  let data = [], limit = 60, pending = false, error = '', icons = null;
+  let data = [], limit = 60, pending = false, error = '', icons = null, catalog = null;
   function element(tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     node.textContent = text;
     return node;
   }
-  function icon(item) {
+  function itemName(item) {
+    const raw = item.name || '';
+    if (raw && !/^Item #\d+$/i.test(raw)) return raw;
+    const base = catalog?.[item.id]?.[0];
+    if (!base) return raw || ('Item #' + item.id);
+    const enh = item.equipment?.enhancement;
+    return enh ? `${base} (+${enh})` : base;
+  }
+  function itemTooltip(item) {
+    return catalog?.[item.id]?.[1] || (item.details || '').trim();
+  }
+  const tip = element('div', '', '');
+  tip.id = 'item-tooltip';
+  tip.hidden = true;
+  document.body.append(tip);
+  function positionTip(x, y) {
+    const pad = 12, gap = 16;
+    const rect = tip.getBoundingClientRect();
+    let left = x + gap;
+    let top = y + gap;
+    if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, x - rect.width - gap);
+    if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, y - rect.height - gap);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function showTip(item, name, text, x, y) {
+    if (!text) return;
+    const head = element('div', '', 'tip-head');
+    const img = icon(item, name);
+    if (img) head.append(img);
+    head.append(element('div', name, 'tip-title'));
+    tip.replaceChildren(head, attributes(text));
+    tip.hidden = false;
+    positionTip(x, y);
+  }
+  function hideTip() { tip.hidden = true; }
+  window.addEventListener('scroll', hideTip, {passive: true});
+  function icon(item, name) {
     const idx = icons?.items?.[item.id];
     if (idx == null) return null;
     const perSheet = icons.cols * icons.rows;
@@ -22,7 +59,7 @@
     const frame = element('span', '', 'item-icon-frame');
     const sprite = element('span', '', 'item-icon');
     sprite.setAttribute('role', 'img');
-    sprite.setAttribute('aria-label', item.name);
+    sprite.setAttribute('aria-label', name);
     sprite.style.backgroundImage = `url("item_icons/sheet_${sheet}.png")`;
     sprite.style.backgroundPosition = `${-col * icons.cell}px ${-row * icons.cell}px`;
     frame.append(sprite);
@@ -38,13 +75,13 @@
     }
     return box;
   }
-  function card({stall:s, item:i, side}) {
+  function card({stall:s, item:i, side, name, tooltip}) {
     const article = element('article','');
     const head = element('div','','item-head');
-    const img = icon(i);
+    const img = icon(i, name);
     if (img) head.append(img);
     const main = element('div','','item-main');
-    main.append(element('h3', i.name));
+    main.append(element('h3', name));
     const offer = element('div','','offer');
     offer.append(element('span', side + ' × ' + fmt.format(i.quantity)),
       element('span', fmt.format(i.price) + (i.currency === 'Gold' ? ' ' : ' × ') + i.currency,'price'));
@@ -73,9 +110,19 @@
       disclosure.append(element('summary',sockets ? 'Item details · '+sockets[0] : 'Item details'), attributes(i.details));
       article.append(disclosure);
     }
+    if (tooltip) {
+      article.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'touch') showTip(i, name, tooltip, e.clientX, e.clientY);
+      });
+      article.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'touch' && !tip.hidden) positionTip(e.clientX, e.clientY);
+      });
+      article.addEventListener('pointerleave', hideTip);
+    }
     return article;
   }
   function render() {
+    hideTip();
     const value = id => $(id).value;
     const query = value('market-search').toLowerCase().trim().split(/\s+/);
     const seen = new Set(), matches = [];
@@ -91,16 +138,18 @@
         if (value('side') && side !== value('side')) continue;
         if (value('currency') && item.currency !== value('currency')) continue;
         if (item.price < min || item.price > max) continue;
-        const level = item.equipment?.enhancement ?? Number(item.name.match(/\(\+(\d+)\)/)?.[1] || 0);
-        const holes = item.equipment?.piercings ?? Number((item.details || '').match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
+        const name = itemName(item);
+        const tooltip = itemTooltip(item);
+        const level = item.equipment?.enhancement ?? Number(name.match(/\(\+(\d+)\)/)?.[1] || 0);
+        const holes = item.equipment?.piercings ?? Number(tooltip.match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
         if (level < enhancement || holes < piercings) continue;
-        const text = [stall.realm,stall.owner,stall.title,stall.type,item.name,item.id,
-          (item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
-        if (query.every(word => text.includes(word))) matches.push({stall,item,side});
+        const text = [stall.realm,stall.owner,stall.title,stall.type,name,item.id,
+          tooltip.replace(colour,''),(item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
+        if (query.every(word => text.includes(word))) matches.push({stall,item,side,name,tooltip});
       }
     }
     const order = $('order').selectedIndex;
-    if (order === 3) matches.sort((a,b) => a.item.name.localeCompare(b.item.name));
+    if (order === 3) matches.sort((a,b) => a.name.localeCompare(b.name));
     else if (order) matches.sort((a,b) => a.item.currency.localeCompare(b.item.currency) ||
       (order === 1 ? 1 : -1) * (a.item.price-b.item.price));
     rows.replaceChildren(...matches.slice(0,limit).map(card));
@@ -112,19 +161,23 @@
   }
   const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
   const ICONS_URL = 'item_icons/index.json';
-  let iconsPromise = null;
-  function loadIcons() {
-    if (icons || iconsPromise) return;
-    iconsPromise = fetch(ICONS_URL).then(r => r.ok ? r.json() : null).then(next => {
-      if (next && next.items) {
-        icons = next;
-        if (data.length) render();
-      }
-    }).catch(() => {});
+  const DETAILS_URL = 'item_icons/details.json';
+  let assetsPromise = null;
+  function loadAssets() {
+    if ((icons && catalog) || assetsPromise) return;
+    assetsPromise = Promise.all([
+      icons ? null : fetch(ICONS_URL).then(r => r.ok ? r.json() : null).catch(() => null),
+      catalog ? null : fetch(DETAILS_URL).then(r => r.ok ? r.json() : null).catch(() => null),
+    ]).then(([nextIcons, nextCatalog]) => {
+      let changed = false;
+      if (nextIcons && nextIcons.items) { icons = nextIcons; changed = true; }
+      if (nextCatalog) { catalog = nextCatalog; changed = true; }
+      if (changed && data.length) render();
+    });
   }
   async function refresh() {
     if (pending || market.hidden) return;
-    loadIcons();
+    loadAssets();
     pending = true;
     if (!data.length) status.textContent = 'Loading listings…';
     try {
