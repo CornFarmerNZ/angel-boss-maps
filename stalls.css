@@ -13,6 +13,7 @@
 #market-rows { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,335px),1fr)); gap:12px; align-items:start; }
 #market article { overflow-wrap:anywhere; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--panel); }
 #market h3 { margin:0 0 8px; color:#fff; font-size:17px; }
+#market .offer > :first-child { flex-shrink:0; }
 #market .price { color:#fcd679; font-weight:650; font-variant-numeric:tabular-nums; text-align:right; }
 #market .offer { font-size:14px; margin-bottom:12px; }
 #market .seller { border-top:1px solid var(--border); padding-top:12px; color:#93c5fd; font-size:14px; }
