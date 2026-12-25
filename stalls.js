@@ -75,6 +75,20 @@
     }
     return box;
   }
+  function filterByStall(s) {
+    $('market-search').value = /\s/.test(s.owner) ? `owner:"${s.owner}"` : `owner:${s.owner}`;
+    $('kind').value = s.type || '';
+    $('side').value = '';
+    $('currency').value = '';
+    $('minimum').value = '';
+    $('maximum').value = '';
+    $('min-enhancement').value = '';
+    $('min-piercings').value = '';
+    limit = 60;
+    render();
+    const top = $('market-filters').getBoundingClientRect().top;
+    if (top < 0) $('market-filters').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
   function card({stall:s, item:i, side, name, tooltip}) {
     const article = element('article','');
     const head = element('div','','item-head');
@@ -87,7 +101,13 @@
       element('span', fmt.format(i.price) + (i.currency === 'Gold' ? ' ' : ' × ') + i.currency,'price'));
     main.append(offer);
     head.append(main);
-    article.append(head, element('div',s.owner+' · '+s.type+' stall','seller'),
+    const seller = element('div','','seller');
+    const link = element('a', 'View stall', 'stall-link');
+    link.href = '#stall-gazing';
+    link.title = `Show only ${s.owner}'s stall`;
+    link.addEventListener('click', e => { e.preventDefault(); filterByStall(s); });
+    seller.append(element('span', s.owner+' · '+s.type+' stall'), link);
+    article.append(head, seller,
       element('div',s.title || 'Untitled stall','sign'),
       element('div',s.realm+' · '+stamp(s.time),'meta'));
     if (i.equipment) {
@@ -124,7 +144,13 @@
   function render() {
     hideTip();
     const value = id => $(id).value;
-    const query = value('market-search').toLowerCase().trim().split(/\s+/);
+    let rawQuery = value('market-search').trim();
+    let ownerFilter = '';
+    rawQuery = rawQuery.replace(/(?:^|\s)owner:(?:"([^"]+)"|(\S+))/gi, (_, quoted, bare) => {
+      ownerFilter = (quoted || bare || '').toLowerCase();
+      return '';
+    }).trim();
+    const query = rawQuery ? rawQuery.toLowerCase().split(/\s+/) : [];
     const seen = new Set(), matches = [];
     const min = Number(value('minimum')), max = Number(value('maximum') || Infinity);
     const enhancement = Number(value('min-enhancement')), piercings = Number(value('min-piercings'));
@@ -132,6 +158,7 @@
       const key = JSON.stringify([stall.realm,stall.owner]);
       if (seen.has(key) && !$('versions').selectedIndex) continue;
       seen.add(key);
+      if (ownerFilter && stall.owner.toLowerCase() !== ownerFilter) continue;
       if (value('kind') && value('kind') !== stall.type) continue;
       for (const item of stall.items) {
         const side = item.buying ? 'Buying' : 'Selling';
