@@ -46,6 +46,10 @@
       equipment: normalizeEquipment(raw.equipment),
     };
   }
+  function stallLocation(stall) {
+    const valid = n => Number.isInteger(n) && n >= 0 && n <= 2047;
+    return valid(stall.x) && valid(stall.y) ? 'Angel LyceumA ('+stall.x+', '+stall.y+')' : '';
+  }
   function normalizeStalls(raw) {
     if (!Array.isArray(raw)) throw new Error('Invalid stalls payload');
     const out = [];
@@ -59,6 +63,7 @@
       }
       out.push({
         realm: typeof stall.realm === 'string' ? stall.realm : '',
+        location: stallLocation(stall),
         owner: typeof stall.owner === 'string' ? stall.owner : '',
         title: typeof stall.title === 'string' ? stall.title : '',
         type: typeof stall.type === 'string' ? stall.type : '',
@@ -173,6 +178,7 @@
     article.append(head, seller,
       element('div',s.title || 'Untitled stall','sign'),
       element('div',s.realm+' · '+stamp(s.time),'meta'));
+    if (s.location) article.append(element('div', s.location, 'stall-location'));
     if (i.equipment) {
       const {piercings, gems, bonuses, durability, uses} = i.equipment;
       const cond = [];
@@ -236,7 +242,7 @@
         const level = item.equipment?.enhancement ?? Number(name.match(/\(\+(\d+)\)/)?.[1] || 0);
         const holes = item.equipment?.piercings ?? Number(tooltip.match(/Socketed Gems\s*\(\d+\/(\d+)\)/i)?.[1] || 0);
         if (level < enhancement || holes < piercings) continue;
-        const text = [stall.realm,stall.owner,stall.title,stall.type,name,item.id ?? '',
+        const text = [stall.realm,stall.owner,stall.title,stall.type,stall.location,stall.location.replace(', ',','),name,item.id ?? '',
           tooltip.replace(colour,''),(item.details || '').replace(colour,''),item.currency,item.price,fmt.format(item.price)].join(' ').toLowerCase();
         if (query.every(word => text.includes(word))) matches.push({stall,item,side,name,tooltip});
       }
