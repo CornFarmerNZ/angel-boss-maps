@@ -121,7 +121,7 @@
     const sprite = element('span', '', 'item-icon');
     sprite.setAttribute('role', 'img');
     sprite.setAttribute('aria-label', name);
-    sprite.style.backgroundImage = `url("item_icons/sheet_${sheet}.png?v=3")`;
+    sprite.style.backgroundImage = `url("item_icons/sheet_${sheet}.png?v=4")`;
     sprite.style.backgroundPosition = `${-col * icons.cell}px ${-row * icons.cell}px`;
     frame.append(sprite);
     return frame;
@@ -253,7 +253,7 @@
       error ? '' : 'No stalls have been recorded yet.');
   }
   const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
-  const ICONS_URL = 'item_icons/index.json?v=3';
+  const ICONS_URL = 'item_icons/index.json?v=4';
   const DETAILS_URL = 'item_icons/details.json';
   let assetsPromise = null;
   function loadAssets() {
