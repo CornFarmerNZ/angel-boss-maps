@@ -291,6 +291,26 @@
   border-color: var(--text);
 }
 .fp-hint { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+#fusion .fp-sim-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+#fusion .fp-sim-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
 
 /* Rarity-tinted card & pill colors */
 #fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Common"]:not(.active)     { background-color: var(--fp-c-bg); border-color: var(--fp-c-bd); color: var(--fp-c-fg); }
