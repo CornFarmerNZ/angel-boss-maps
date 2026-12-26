@@ -1,0 +1,28 @@
+#fusion { background:var(--panel); border:1px solid #365463; padding:16px; border-radius:12px; margin-bottom:20px; font-size:14px; }
+#fusion summary { cursor:pointer; color:var(--mint); font-size:17px; font-weight:650; }
+#fusion .fp-line { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+#fusion label { display:grid; gap:6px; font-size:13px; color:var(--muted); flex:1 1 230px; min-width:0; }
+#fusion :is(input,select) { width:100%; }
+#fusion button:disabled { opacity:.55; cursor:default; }
+#fusion #fp-add { background:var(--mint); color:var(--bg); font-weight:700; }
+#fusion #fp-range { color:var(--text); background:var(--bg); margin:15px 0; padding:12px; border-radius:8px; font-weight:600; }
+#fusion #fp-status { color:var(--mint); }
+#fusion h3 { font-size:17px; margin:16px 0 0; }
+#fusion .fp-scroll { max-height:340px; overflow:auto; }
+#fusion table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+#fusion :is(th,td) { padding:10px 7px; text-align:right; border-bottom:1px solid var(--border); }
+#fusion th { background:var(--bg); color:var(--muted); position:sticky; top:0; }
+#fusion :is(th,td):first-child { text-align:left; overflow-wrap:anywhere; }
+#fusion progress { accent-color:var(--mint); width:min(20vw,245px); margin-right:16px; height:10px; }
+#fusion #fp-band { margin:18px 0; }
+#fusion #fp-band summary { font-size:14px; }
+#fusion #fp-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr)); gap:8px; margin-top:12px; }
+#fusion small { align-self:center; color:var(--muted); font-size:13px; }
+@media(max-width:600px){
+  #fusion { padding:12px; }
+  #fusion progress { display:none; }
+  #fusion .fp-line { gap:8px; }
+  #fusion label { flex-basis:100%; }
+  #fusion button { padding-inline:10px; }
+  #fusion :is(th,td) { font-size:12px; padding:9px 4px; }
+}
