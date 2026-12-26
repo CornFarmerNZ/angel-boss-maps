@@ -24,6 +24,18 @@
 .theme-switcher select:hover,
 .theme-switcher select:focus { border-color: var(--acc); }
 
+/* Animated SHP Sprite Canvases */
+canvas.shp-anim {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#pet-grid span canvas.pet-shp {
+  max-width: 80px;
+  max-height: 80px;
+  width: auto;
+  height: auto;
+}
+
 /* ==========================================================================
    THEME 1: CELESTIAL ATLAS (Light · Storybook Parchment & Burnished Gold)
    ========================================================================== */
