@@ -182,6 +182,7 @@
           ...p.fusion, ...p.skills.map(i => catalog.skills[i])].join(' ').toLowerCase();
       }
       data = catalog;
+      document.dispatchEvent(new CustomEvent("pet-catalog", {detail: catalog.pets}));
       filter();
     } catch {
       status.textContent = 'Could not load pets. ';
