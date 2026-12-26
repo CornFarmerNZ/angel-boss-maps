@@ -231,18 +231,22 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   let activeTier = 'All';
-  let showEmpirical = false;
+  let showEmpirical = true;
   let current = null;
   const SIGMA_3 = 20 / 3; // ±20 = 3σ (68-95-99.7 empirical rule)
 
   function fmtPct(p) {
     if (p >= 10) return p.toFixed(1) + '%';
-    if (p >= 1) return p.toFixed(2) + '%';
     return p.toFixed(2) + '%';
   }
 
+  function fmtOneIn(p) {
+    if (!p || p <= 0) return '';
+    return '1 in ' + Math.max(1, Math.round(100 / p)).toLocaleString();
+  }
+
   function tierFor(distance) {
-    return distance <= 10 ? 'Common' : distance <= 15 ? 'Uncommon'
+    return distance <= 7 ? 'Common' : distance <= 13 ? 'Uncommon'
       : distance <= 18 ? 'Rare' : 'Auspicious';
   }
 
@@ -284,8 +288,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       : 'Offset ' + (diff > 0 ? '+' : '') + diff + ' from avg';
     const tags = [offTxt];
     if (showEmpirical && entry.pct != null) {
-      const odds = entry.pct < 1 && entry.pct > 0 ? ` (~1 in ${Math.round(100 / entry.pct).toLocaleString()})` : '';
-      tags.push(`Est. ${fmtPct(entry.pct)}${odds}`);
+      tags.push(`Est. ${fmtPct(entry.pct)} (${fmtOneIn(entry.pct)})`);
     }
     if (id === current.mainId) tags.push('Primary parent');
     if (id === current.secondId) tags.push('Secondary parent');
@@ -436,7 +439,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       number.textContent = '#' + m.id;
       const tier = document.createElement('span');
       tier.className = 'fp-tier';
-      tier.textContent = showEmpirical ? `${m.tier} · ${fmtPct(m.pct)}` : m.tier;
+      tier.textContent = showEmpirical ? `${m.tier} · ${fmtPct(m.pct)} (${fmtOneIn(m.pct)})` : m.tier;
       top.append(number, tier);
       const name = document.createElement('span');
       name.className = 'fp-name';
