@@ -23,7 +23,7 @@
   tip.setAttribute('role', 'tooltip');
   tip.hidden = true;
   document.body.append(tip);
-  let activeSkill;
+  let activeSkill, tipScrollY;
   function hideTip() {
     activeSkill?.removeAttribute('aria-describedby');
     activeSkill = null;
@@ -32,6 +32,7 @@
   function showTip(button) {
     hideTip();
     activeSkill = button;
+    tipScrollY = window.scrollY;
     const id = button.dataset.skill;
     tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]));
     tip.hidden = false;
@@ -46,7 +47,9 @@
     if (!activeSkill?.contains(e.target)) hideTip();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
-  window.addEventListener('scroll', hideTip, {passive:true});
+  window.addEventListener('scroll', () => {
+    if (activeSkill && window.scrollY !== tipScrollY) hideTip();
+  }, {passive:true});
   window.addEventListener('resize', hideTip);
 
   function card(p) {
@@ -104,8 +107,9 @@
       && (!stage || String(p.stage) === stage) && (!query || p.search.includes(query)));
     if (sort === 'name') results.sort((a,b) => a.name.localeCompare(b.name));
     else if (sort === 'fusion') results.sort((a,b) => (a.fusion[0] ?? Infinity) - (b.fusion[0] ?? Infinity));
-    else if (sort) results.sort((a,b) => b.stats[sort] - a.stats[sort]);
-    else if (scope === 'fusion') results.sort((a,b) => b.skills.length - a.skills.length || a.fusion[0] - b.fusion[0]);
+    else if (sort === 'id') results.sort((a,b) => a.id - b.id);
+    else results.sort((a,b) => b.stats[sort] - a.stats[sort]);
+
     hideTip();
     grid.replaceChildren();
     shown = 0;
@@ -134,7 +138,6 @@
 
   Object.keys(colors).sort().forEach(f => get('family').add(new Option(f,f)));
   for (let i=0; i<=4; i++) get('stage').add(new Option('Stage ' + i, String(i)));
-  get('sort').add(new Option('Fusion ID','fusion'));
   stats.forEach((s,i) => get('sort').add(new Option('Highest ' + s,String(i))));
   get('filters').onsubmit = e => e.preventDefault();
   get('filters').oninput = filter;
