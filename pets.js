@@ -30,7 +30,7 @@
     activeSkill = null;
     tip.hidden = true;
   }
-  function rankTable(id) {
+  function rankTable(id, firstRank) {
     const table = node('table');
     const head = table.createTHead().insertRow();
     for (const title of ['Rank', 'Pet Lv.', 'MP cost', 'Cooldown', 'Range', 'Effect values']) {
@@ -38,6 +38,7 @@
     }
     const body = table.createTBody();
     data.ranks[id].forEach(([cost, effect, cooldownMs, range], i) => {
+      if (i + 1 < firstRank) return;
       const row = body.insertRow();
       const level = 15 + i * 10;
       if (level <= 60 && level + 10 > 60) row.className = 'current-rank';
@@ -52,10 +53,12 @@
     button.setAttribute('aria-expanded', 'true');
     tipScrollY = window.scrollY;
     const id = button.dataset.skill;
+    const stage = Number(button.dataset.stage);
+    const firstRank = stage === 1 ? 1 : stage === 2 ? 3 : 5;
     tip.setAttribute('aria-label', data.skills[id]);
     tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]),
-      node('small', 'Rank 5 at pet Lv. 60 · Unlocks every 10 levels from Lv. 15'),
-      rankTable(id), node('small', 'Range is spell reach. A dash means no value is listed. Levels above 200 are projected.'));
+      node('small', `Stage ${stage} starts at rank ${firstRank} (Lv. ${firstRank * 10 + 5}) · Rank 5 at Lv. 60`),
+      rankTable(id, firstRank), node('small', 'Range is spell reach. A dash means no value is listed. Levels above 200 are projected.'));
     tip.hidden = false;
     tip.scrollTop = 0;
     button.setAttribute('aria-describedby', tip.id);
@@ -108,12 +111,14 @@
       list.append(pair);
     });
     article.append(list);
+    if (p.stage === 0) return article;
     const skills = node('ul');
     for (const id of p.skills) {
       const row = node('li');
       const button = node('button');
       button.type = 'button';
       button.dataset.skill = id;
+      button.dataset.stage = p.stage;
       button.append(icon('i' + id), data.skills[id]);
       button.setAttribute('aria-expanded', 'false');
       button.setAttribute('aria-controls', tip.id);
