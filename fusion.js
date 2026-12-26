@@ -3,9 +3,228 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   const second = document.getElementById('fp-second');
   const range = document.getElementById('fp-range');
   const list = document.getElementById('fp-list');
+  const line = document.querySelector('#fusion .fp-line');
   const entries = pets.flatMap(pet => pet.fusion.map(id => ({id, pet})))
     .sort((a, b) => a.id - b.id);
+  const byId = new Map(entries.map(e => [e.id, e]));
 
+  /* ---------- Build Custom In-Game Fusion Altar UI ---------- */
+  if (line) line.hidden = true;
+
+  const altar = document.createElement('div');
+  altar.id = 'fp-altar';
+
+  function makeSlot(role, labelSrc, labelAlt) {
+    const col = document.createElement('div');
+    col.className = 'fp-slot-col';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fp-slot-btn';
+    btn.setAttribute('aria-label', 'Choose ' + labelAlt + ' pet');
+    const sprite = new Image();
+    sprite.className = 'fp-slot-sprite';
+    sprite.alt = '';
+    sprite.hidden = true;
+    const emptyHint = document.createElement('span');
+    emptyHint.className = 'fp-slot-empty';
+    emptyHint.textContent = '+';
+    btn.append(sprite, emptyHint);
+
+    const plaque = new Image();
+    plaque.className = 'fp-plaque';
+    plaque.src = labelSrc;
+    plaque.alt = labelAlt;
+
+    const chosen = document.createElement('div');
+    chosen.className = 'fp-chosen';
+    chosen.textContent = 'Click slot to select';
+
+    btn.addEventListener('click', () => openPicker(role, btn));
+    plaque.addEventListener('click', () => openPicker(role, btn));
+    col.append(btn, plaque, chosen);
+    return {col, btn, sprite, emptyHint, chosen};
+  }
+
+  const primarySlot = makeSlot('main', 'fusion_ui/primary.png', 'Primary');
+  const secondarySlot = makeSlot('second', 'fusion_ui/secondary.png', 'Secondary');
+
+  const plusBox = document.createElement('div');
+  plusBox.className = 'fp-plus-col';
+  const plusSign = document.createElement('span');
+  plusSign.className = 'fp-plus';
+  plusSign.textContent = '+';
+  const swapBtn = document.createElement('button');
+  swapBtn.type = 'button';
+  swapBtn.className = 'fp-swap';
+  swapBtn.title = 'Swap Primary and Secondary pets';
+  swapBtn.textContent = '⇄';
+  swapBtn.hidden = true;
+  swapBtn.addEventListener('click', () => {
+    const tmp = main.value;
+    main.value = second.value;
+    second.value = tmp;
+    update();
+  });
+  plusBox.append(plusSign, swapBtn);
+
+  const parentsRow = document.createElement('div');
+  parentsRow.className = 'fp-parents';
+  parentsRow.append(primarySlot.col, plusBox, secondarySlot.col);
+
+  const arrowWrap = document.createElement('div');
+  arrowWrap.className = 'fp-arrow';
+  arrowWrap.innerHTML = '<svg viewBox="0 0 120 38" width="120" height="38" aria-hidden="true"><path d="M22 2 C22 16, 60 12, 60 22 M98 2 C98 16, 60 12, 60 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/><path d="M60 14 L60 32 M52 25 L60 34 L68 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const resultCol = document.createElement('div');
+  resultCol.className = 'fp-result-col';
+  const resultWrap = document.createElement('div');
+  resultWrap.className = 'fp-result-wrap';
+  const resultImg = new Image();
+  resultImg.className = 'fp-result-img';
+  resultImg.src = 'fusion_ui/result.png';
+  resultImg.alt = 'Result';
+  const resultPreview = document.createElement('div');
+  resultPreview.className = 'fp-result-preview';
+  resultPreview.hidden = true;
+  const resultPreviewImg = new Image();
+  resultPreviewImg.alt = '';
+  resultPreview.append(resultPreviewImg);
+  resultWrap.append(resultImg, resultPreview);
+  resultCol.append(resultWrap);
+
+  altar.append(parentsRow, arrowWrap, resultCol);
+  range.before(altar);
+
+  /* ---------- Searchable Pet Picker Popover ---------- */
+  const picker = document.createElement('div');
+  picker.id = 'fp-picker';
+  picker.hidden = true;
+  picker.setAttribute('role', 'dialog');
+  picker.setAttribute('aria-label', 'Select pet');
+
+  const pickerHead = document.createElement('div');
+  pickerHead.className = 'fp-picker-head';
+  const pickerInput = document.createElement('input');
+  pickerInput.type = 'search';
+  pickerInput.placeholder = 'Search pet name or #ID...';
+  const pickerClear = document.createElement('button');
+  pickerClear.type = 'button';
+  pickerClear.className = 'fp-picker-clear';
+  pickerClear.textContent = 'Clear';
+  const pickerClose = document.createElement('button');
+  pickerClose.type = 'button';
+  pickerClose.className = 'fp-picker-close';
+  pickerClose.textContent = '×';
+  pickerClose.setAttribute('aria-label', 'Close picker');
+  pickerHead.append(pickerInput, pickerClear, pickerClose);
+
+  const pickerList = document.createElement('div');
+  pickerList.className = 'fp-picker-list';
+  picker.append(pickerHead, pickerList);
+  document.body.append(picker);
+
+  let pickerTarget = null;
+
+  function renderPickerList() {
+    const q = pickerInput.value.trim().toLowerCase().replace(/^#/, '');
+    const frag = document.createDocumentFragment();
+    let count = 0;
+    for (const {id, pet} of entries) {
+      if (q && !String(id).includes(q) && !pet.name.toLowerCase().includes(q)) continue;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'fp-pick-item';
+      if (pet.art) {
+        const img = new Image();
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = 'pets/' + pet.art + '.png';
+        item.append(img);
+      }
+      const num = document.createElement('b');
+      num.textContent = '#' + id;
+      const nm = document.createElement('span');
+      nm.textContent = pet.name;
+      item.append(num, nm);
+      item.addEventListener('click', () => {
+        const sel = pickerTarget === 'main' ? main : second;
+        sel.value = String(id);
+        closePicker();
+        update();
+      });
+      frag.append(item);
+      if (++count >= 120) break;
+    }
+    if (!count) {
+      const empty = document.createElement('div');
+      empty.className = 'fp-pick-empty';
+      empty.textContent = 'No matching fusible pets.';
+      frag.append(empty);
+    }
+    pickerList.replaceChildren(frag);
+  }
+
+  function openPicker(role, anchor) {
+    pickerTarget = role;
+    pickerInput.value = '';
+    renderPickerList();
+    picker.hidden = false;
+    const rect = anchor.getBoundingClientRect();
+    const w = Math.min(340, window.innerWidth - 24);
+    picker.style.width = w + 'px';
+    const left = Math.max(12, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - 12));
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    const top = spaceBelow >= 240 ? rect.bottom + 8 : Math.max(12, rect.top - 328);
+    picker.style.left = left + 'px';
+    picker.style.top = top + 'px';
+    pickerInput.focus();
+  }
+
+  function closePicker() {
+    picker.hidden = true;
+    pickerTarget = null;
+  }
+
+  pickerInput.addEventListener('input', renderPickerList);
+  pickerClose.addEventListener('click', closePicker);
+  pickerClear.addEventListener('click', () => {
+    if (!pickerTarget) return;
+    const sel = pickerTarget === 'main' ? main : second;
+    sel.value = '';
+    closePicker();
+    update();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!picker.hidden && !picker.contains(e.target) && !altar.contains(e.target)) closePicker();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !picker.hidden) closePicker();
+  });
+
+  function syncSlot(slotObj, val) {
+    const entry = val ? byId.get(Number(val)) : null;
+    if (entry) {
+      if (entry.pet.art) {
+        slotObj.sprite.src = 'pets/' + entry.pet.art + '.png';
+        slotObj.sprite.hidden = false;
+        slotObj.emptyHint.hidden = true;
+      } else {
+        slotObj.sprite.hidden = true;
+        slotObj.emptyHint.textContent = '#' + entry.id;
+        slotObj.emptyHint.hidden = false;
+      }
+      slotObj.chosen.textContent = '#' + entry.id + ' ' + entry.pet.name;
+      slotObj.col.classList.add('filled');
+    } else {
+      slotObj.sprite.hidden = true;
+      slotObj.emptyHint.textContent = '+';
+      slotObj.emptyHint.hidden = false;
+      slotObj.chosen.textContent = 'Click slot to select';
+      slotObj.col.classList.remove('filled');
+    }
+  }
+
+  /* ---------- Bell Curve + Rarity-Tinted Outcome Cards ---------- */
   const curveBox = document.createElement('div');
   curveBox.id = 'fp-curve';
   curveBox.hidden = true;
@@ -34,15 +253,20 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     return el;
   }
 
-  function setSpotlight(entry) {
+  function setSpotlight(entry, showInResult = false) {
     const spot = curveBox.querySelector('.fp-spot');
+    if (showInResult && entry?.pet?.art) {
+      resultPreviewImg.src = 'pets/' + entry.pet.art + '.png';
+      resultPreview.hidden = false;
+    } else {
+      resultPreview.hidden = true;
+    }
     if (!spot || !current) return;
     spot.replaceChildren();
     if (!entry) return;
-    const {id, pet, distance, tier} = entry;
+    const {id, pet, tier} = entry;
     const wrap = document.createElement('div');
     wrap.className = 'fp-spot-in';
-    wrap.dataset.tier = tier;
     if (pet.art) {
       const img = new Image();
       img.alt = '';
@@ -66,7 +290,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     const offTxt = diff === 0 ? 'Exact average (±0)'
       : 'Offset ' + (diff > 0 ? '+' : '') + diff + ' from avg';
     const tags = [offTxt];
-    if (id === current.mainId) tags.push('Main parent');
+    if (id === current.mainId) tags.push('Primary parent');
     if (id === current.secondId) tags.push('Secondary parent');
     sub.textContent = tags.join(' · ');
 
@@ -78,7 +302,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   function setHover(idx) {
     if (!current) return;
     const entry = idx == null ? current.defaultEntry : current.matches[idx];
-    setSpotlight(entry);
+    setSpotlight(entry, idx != null);
     curveBox.querySelectorAll('.fp-bar-rect').forEach(r => {
       r.classList.toggle('hl', idx != null && Number(r.dataset.idx) === idx);
     });
@@ -90,6 +314,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   function renderCurrent() {
     list.replaceChildren();
     curveBox.replaceChildren();
+    resultPreview.hidden = true;
     if (!current || !current.matches.length) {
       curveBox.hidden = true;
       return;
@@ -100,7 +325,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     const counts = {Auspicious: 0, Rare: 0, Uncommon: 0, Common: 0};
     for (const m of matches) counts[m.tier]++;
 
-    // Top row: spotlight + legend
     const head = document.createElement('div');
     head.className = 'fp-curve-head';
     const spot = document.createElement('div');
@@ -111,7 +335,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     head.append(spot, legend);
     curveBox.append(head);
 
-    // SVG Bell Curve
     const step = 22;
     const svgW = Math.max(matches.length * step + 4, 220);
     const svg = svgEl('svg', {viewBox: `0 0 ${svgW} 122`, class: 'fp-svg', role: 'img', 'aria-label': 'Fusion outcome probability curve'});
@@ -158,7 +381,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     svgWrap.append(svg);
     curveBox.append(svgWrap);
 
-    // Tier filter pills
     const bar = document.createElement('div');
     bar.className = 'fp-filters';
     const pills = [['All', matches.length], ...TIERS.map(t => [t.key, counts[t.key]]).filter(([, c]) => c > 0)];
@@ -180,7 +402,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     bar.append(hint);
     curveBox.append(bar);
 
-    // Outcome cards (Version B: full rarity-tinted card fill)
     matches.forEach((m, idx) => {
       if (activeTier !== 'All' && m.tier !== activeTier) return;
       const row = document.createElement('li');
@@ -214,17 +435,21 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       list.append(row);
     });
 
-    setSpotlight(current.defaultEntry);
+    setSpotlight(current.defaultEntry, false);
   }
 
   function update() {
     activeTier = 'All';
+    syncSlot(primarySlot, main.value);
+    syncSlot(secondarySlot, second.value);
+    swapBtn.hidden = !(main.value || second.value);
     if (!main.value || !second.value) {
       current = null;
       range.textContent = '';
       list.replaceChildren();
       curveBox.replaceChildren();
       curveBox.hidden = true;
+      resultPreview.hidden = true;
       return;
     }
     const mainId = Number(main.value);
@@ -247,4 +472,5 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     for (const {id, pet} of entries) select.add(new Option('#' + id + ' ' + pet.name, String(id)));
     select.onchange = update;
   }
+  update();
 }, {once:true});

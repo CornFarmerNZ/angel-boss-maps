@@ -3,7 +3,233 @@
 #fusion .fp-line { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
 #fusion label { display:grid; gap:6px; font-size:13px; color:var(--muted); flex:1 1 230px; min-width:0; }
 #fusion :is(input,select) { width:100%; }
-#fp-range:not(:empty) { margin:16px 0 10px; font-weight:600; color:var(--mint); }
+#fp-range:not(:empty) { margin:12px 0 12px; font-weight:600; color:var(--mint); text-align:center; }
+
+/* Custom In-Game Pet Fusion Altar */
+#fp-altar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 10px 6px;
+}
+.fp-parents {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.fp-slot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 156px;
+}
+#fusion .fp-slot-btn {
+  width: 76px;
+  height: 73px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: url("fusion_ui/slot.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.14s, filter 0.14s;
+}
+#fusion .fp-slot-btn:hover {
+  transform: scale(1.06);
+  filter: brightness(1.12);
+}
+.fp-slot-sprite {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.fp-slot-empty {
+  font-size: 26px;
+  font-weight: 700;
+  color: rgba(180, 240, 245, 0.72);
+  line-height: 1;
+  pointer-events: none;
+}
+.fp-plaque {
+  width: 132px;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.fp-chosen {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.3;
+  min-height: 16px;
+}
+.fp-slot-col.filled .fp-chosen { color: var(--text); }
+
+.fp-plus-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 18px;
+}
+.fp-plus {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--mint);
+  line-height: 1;
+}
+#fusion .fp-swap {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 13px;
+  border-radius: 6px;
+  line-height: 1;
+}
+
+.fp-arrow {
+  color: var(--mint);
+  display: flex;
+  justify-content: center;
+  margin: 2px 0;
+}
+
+.fp-result-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fp-result-wrap {
+  position: relative;
+  width: 140px;
+  height: 90px;
+}
+.fp-result-img {
+  width: 140px;
+  height: 90px;
+  display: block;
+  image-rendering: pixelated;
+}
+.fp-result-preview {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 46px;
+  background: #004f5b;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.fp-result-preview img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Searchable Pet Picker Popover */
+#fp-picker {
+  position: fixed;
+  z-index: 110;
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  color: var(--text);
+}
+.fp-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel2);
+  border-bottom: 1px solid var(--border);
+}
+.fp-picker-head input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+}
+.fp-picker-clear,
+.fp-picker-close {
+  height: 34px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.fp-picker-close { font-size: 16px; padding: 0 9px; }
+.fp-picker-list {
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+}
+.fp-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.fp-pick-item:hover {
+  background: var(--panel2);
+  border-color: var(--border);
+}
+.fp-pick-item img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: none;
+}
+.fp-pick-item b {
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.fp-pick-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 /* Rarity color tokens (dark themes default) */
 #fusion {
