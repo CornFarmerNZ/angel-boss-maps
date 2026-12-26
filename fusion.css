@@ -4,7 +4,13 @@
 #fusion label { display:grid; gap:6px; font-size:13px; color:var(--muted); flex:1 1 230px; min-width:0; }
 #fusion :is(input,select) { width:100%; }
 #fp-range:not(:empty) { margin:16px 0 10px; font-weight:600; color:var(--mint); }
-#fp-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:6px; margin:0; padding:0; }
+#fp-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,294px),1fr)); gap:6px; margin:0; padding:0; }
 #fp-list li { display:flex; align-items:center; gap:8px; padding:6px 8px; background:var(--bg); border-radius:7px; overflow-wrap:anywhere; }
 #fp-list img { width:36px; height:36px; object-fit:contain; }
 #fp-list b { color:var(--mint); font-variant-numeric:tabular-nums; }
+#fp-list img, #fp-list b { flex:none; }
+#fp-list .fp-tier { flex:none; margin-left:auto; padding:3px 7px; border-radius:10px; font-size:11px; font-weight:700; }
+#fp-list [data-tier="Common"] { background:#cdeddd; color:#134e39; }
+#fp-list [data-tier="Uncommon"] { background:#cfe5ff; color:#124480; }
+#fp-list [data-tier="Rare"] { background:#eadbff; color:#60289a; }
+#fp-list [data-tier="Auspicious"] { background:#ffe39d; color:#723900; }

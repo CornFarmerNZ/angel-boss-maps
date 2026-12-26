@@ -23,7 +23,14 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       }
       const number = document.createElement('b');
       number.textContent = '#' + id;
-      row.append(number, pet.name);
+      const distance = Math.abs(id - average);
+      const badge = document.createElement('span');
+      badge.className = 'fp-tier';
+      badge.textContent = distance <= 10 ? 'Common' : distance <= 15 ? 'Uncommon'
+        : distance <= 18 ? 'Rare' : 'Auspicious';
+      badge.dataset.tier = badge.textContent;
+      badge.title = 'Distance from average ID: ' + distance;
+      row.append(number, pet.name, badge);
       list.append(row);
     }
   }
