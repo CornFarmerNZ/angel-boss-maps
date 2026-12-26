@@ -343,7 +343,7 @@
 <link rel="stylesheet" href="pets.css?v=7">
 <link rel="stylesheet" href="themes.css?v=3">
 <script src="themes.js?v=2"></script>
-<link rel="stylesheet" href="fusion.css?v=1">
+<link rel="stylesheet" href="fusion.css?v=2">
 </head>
 <body>
 <header>
@@ -396,39 +396,20 @@
 </main>
 <script src="gallery.js?v=2" defer></script>
 <script src="stalls.js?v=5" defer></script>
-<script src="fusion.js?v=1" defer></script>
+<script src="fusion.js?v=2" defer></script>
 <script src="pets.js?v=12" defer></script>
 <script src="shp-anim.js?v=2" defer></script>
 <main id="pet-atlas" hidden>
-  <details id="fusion">
-    <summary>Fusion preview calculator</summary>
-    <p>Choose two fusion IDs to see the estimated range. Log every preview, including repeats. Swapping the parents starts a separate count.</p>
+  <section id="fusion">
+    <h3>Fusion preview calculator</h3>
+    <p>Choose two pets to see possible outcomes within 20 of their average fusion ID. This range is an estimate.</p>
     <div class="fp-line">
       <label>Main pet<select id="fp-main"></select></label>
-      <button id="fp-swap" type="button" aria-label="Swap main and secondary pets">⇄ Swap</button>
       <label>Secondary pet<select id="fp-second"></select></label>
-      <label>Saved combinations<select id="fp-pairs"></select></label>
     </div>
-    <div id="fp-range"></div>
-    <form id="fp-log" class="fp-line">
-      <label>Preview result<select id="fp-result" required></select></label>
-      <label id="fp-other-label" hidden>Other result<input id="fp-other" maxlength="80"></label>
-      <button id="fp-add">Log preview</button>
-      <button id="fp-undo" type="button">Undo last</button>
-    </form>
-    <p id="fp-status" role="status"></p>
-    <h3 id="fp-count"></h3>
-    <p>Estimated chance = times seen ÷ previews for this pair. These percentages describe your previews, not the chance of a successful fusion.</p>
-    <div class="fp-scroll">
-      <table><thead><tr><th>Outcome</th><th>Seen</th><th>Est. chance</th></tr></thead><tbody id="fp-rows"></tbody></table>
-    </div>
-    <details id="fp-band"><summary id="fp-band-title"></summary><div id="fp-list"></div></details>
-    <div class="fp-line">
-      <button id="fp-export">Export log</button><button id="fp-import">Import log</button>
-      <input id="fp-file" type="file" accept=".json" hidden>
-      <small>Saved in this browser only. Export a backup before clearing site data.</small>
-    </div>
-  </details>
+    <div id="fp-range" role="status"></div>
+    <ul id="fp-list"></ul>
+  </section>
   <h2>Pet cards <span>Lv. 60</span></h2>
   <p>Base stats by class, before equipment and individual bonuses. “All fusible” shows forms with a recorded fusion ID. Captured pets appear at their final stage. An asterisk marks an inferred class.</p>
   <form id="pet-filters">
