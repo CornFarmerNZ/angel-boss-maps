@@ -39,7 +39,7 @@
     const body = table.createTBody();
     data.ranks[id].forEach(([cost, effect, cooldownMs, range], i) => {
       const row = body.insertRow();
-      const level = 5 + i * 10;
+      const level = 15 + i * 10;
       if (level <= 60 && level + 10 > 60) row.className = 'current-rank';
       row.append(node('th', i + 1), node('td', level), node('td', cost ?? '—'),
         node('td', (cooldownMs / 1000) + 's'), node('td', range ?? '—'), node('td', effect));
@@ -54,7 +54,7 @@
     const id = button.dataset.skill;
     tip.setAttribute('aria-label', data.skills[id]);
     tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]),
-      node('small', 'Rank 6 at pet Lv. 60 · Unlocks every 10 levels from Lv. 5'),
+      node('small', 'Rank 5 at pet Lv. 60 · Unlocks every 10 levels from Lv. 15'),
       rankTable(id), node('small', 'Range is spell reach. A dash means no value is listed. Levels above 200 are projected.'));
     tip.hidden = false;
     tip.scrollTop = 0;
