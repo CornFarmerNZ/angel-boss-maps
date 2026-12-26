@@ -1,8 +1,8 @@
 (() => {
   const KEY = 'angel-boss-maps-theme';
   const THEMES = [
-    ['midnight', 'Midnight (Default)'],
-    ['atlas', 'Celestial Atlas'],
+    ['atlas', 'Celestial Atlas (Default)'],
+    ['midnight', 'Midnight'],
     ['aether', 'Aether Glass'],
     ['retro', 'Pixel Tavern'],
     ['pastel', 'Pastel Lyceum'],
@@ -10,7 +10,7 @@
   const valid = new Set(THEMES.map(([id]) => id));
   const param = new URLSearchParams(location.search).get('theme');
   const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
-  const initial = valid.has(param) ? param : (valid.has(saved) ? saved : 'midnight');
+  const initial = valid.has(param) ? param : (valid.has(saved) ? saved : 'atlas');
 
   function apply(id) {
     if (!valid.has(id) || id === 'midnight') {

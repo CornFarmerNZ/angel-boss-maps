@@ -78,6 +78,11 @@
 :root[data-theme="atlas"] .bspr { background: #e8dcc7; }
 :root[data-theme="atlas"] .zcoords,
 :root[data-theme="atlas"] .bmeta code { color: #4a3520; }
+:root[data-theme="atlas"] .mid { background: rgba(74, 44, 17, 0.08) !important; color: #5c3410 !important; border-color: rgba(156, 122, 68, 0.55) !important; }
+:root[data-theme="atlas"] .zbadge { background: rgba(251, 247, 239, 0.9); filter: saturate(0.85) brightness(0.78); }
+:root[data-theme="atlas"] .lv { background: #efe4d0; border-color: #cbb692; color: #4a2c11; }
+:root[data-theme="atlas"] .img-wrap { border-bottom: 1px solid #cbb692; }
+:root[data-theme="atlas"] :is(input, select)::placeholder { color: #8c765a; }
 :root[data-theme="atlas"] .note { color: #8a5600; background: rgba(180, 120, 10, 0.10); border-color: rgba(180, 120, 10, 0.30); }
 :root[data-theme="atlas"] .schedule-tbl thead th { background: rgba(158, 42, 43, 0.10); color: #8b2021; }
 :root[data-theme="atlas"] .schedule-tbl th,
@@ -103,6 +108,7 @@
 :root[data-theme="atlas"] #item-tooltip .attributes { color: #efe3cf; }
 :root[data-theme="atlas"] #pet-atlas { --mint: #1f6f66; }
 :root[data-theme="atlas"] #pet-grid article > div > span { background: radial-gradient(#e7d8be, #fbf7ef); }
+:root[data-theme="atlas"] #pet-grid :is(div > div > small, .caught-pet) { filter: saturate(0.95) brightness(0.7); }
 :root[data-theme="atlas"] #pet-skill-tip { background: #241911; border-color: #b88b4a; color: #f4ead8; }
 :root[data-theme="atlas"] #pet-skill-tip strong { color: #f5c96b; }
 :root[data-theme="atlas"] #pet-skill-tip thead th { background: #38271a; }
