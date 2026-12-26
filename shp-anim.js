@@ -17,17 +17,22 @@
     ];
   }
 
-  function decodeTLHS(bytes, dv, off, sharedPal565) {
+  function decodeTLHSLayer(bytes, dv, off, sharedPal565, rgba, outW, outH) {
     if (bytes[off] !== 0x54 || bytes[off + 1] !== 0x4c || bytes[off + 2] !== 0x48 || bytes[off + 3] !== 0x53) {
-      return null;
+      return;
     }
     const fmt = dv.getUint32(off + 8, true);
     const keycolor = dv.getUint32(off + 16, true);
-    const w = dv.getUint32(off + 20, true);
     const h = dv.getUint32(off + 24, true);
-    const ox = dv.getInt32(off + 28, true);
-    const oy = dv.getInt32(off + 32, true);
+    const subOff = dv.getUint32(off + 52, true);
     const paloff = dv.getUint32(off + 64, true);
+
+    // Decode nested opaque TLHS sub-frame first when present (used by fmt=4 translucent sprites)
+    if (subOff && off + subOff + 80 <= bytes.length &&
+        bytes[off + subOff] === 0x54 && bytes[off + subOff + 1] === 0x4c &&
+        bytes[off + subOff + 2] === 0x48 && bytes[off + subOff + 3] === 0x53) {
+      decodeTLHSLayer(bytes, dv, off + subOff, sharedPal565, rgba, outW, outH);
+    }
 
     let pal565 = sharedPal565;
     if (paloff) {
@@ -45,8 +50,7 @@
       }
     }
 
-    const rgba = new Uint8ClampedArray(w * h * 4);
-    for (let y = 0; y < h; y++) {
+    for (let y = 0; y < h && y < outH; y++) {
       let sp = off + dv.getUint32(off + 80 + y * 4, true);
       while (sp + 8 <= bytes.length) {
         const cnt = dv.getUint16(sp, true);
@@ -57,32 +61,49 @@
         const baseOff = off + doff;
         for (let i = 0; i < cnt; i++) {
           const px = x + i;
-          if (px >= w) break;
-          const dst = (y * w + px) * 4;
+          if (px >= outW) break;
+          const dst = (y * outW + px) * 4;
+          let r, g, b, a;
           if (fmt === 2 && palRgb) {
             const idx = bytes[baseOff + i];
             if (pal565[idx] === keycolor) continue;
-            rgba[dst] = palRgb[idx * 3];
-            rgba[dst + 1] = palRgb[idx * 3 + 1];
-            rgba[dst + 2] = palRgb[idx * 3 + 2];
-            rgba[dst + 3] = 255;
+            r = palRgb[idx * 3]; g = palRgb[idx * 3 + 1]; b = palRgb[idx * 3 + 2]; a = 255;
           } else if (fmt === 2 && !palRgb) {
             const c = dv.getUint16(baseOff + i * 2, true);
             if (c === keycolor) continue;
-            const [r, g, b] = rgb565ToRgb(c);
-            rgba[dst] = r; rgba[dst + 1] = g; rgba[dst + 2] = b; rgba[dst + 3] = 255;
+            [r, g, b] = rgb565ToRgb(c); a = 255;
           } else if (fmt === 4 && palRgb) {
             const idx = bytes[baseOff + i * 2];
-            const a = bytes[baseOff + i * 2 + 1];
+            a = bytes[baseOff + i * 2 + 1];
             if (a === 0) continue;
-            rgba[dst] = palRgb[idx * 3];
-            rgba[dst + 1] = palRgb[idx * 3 + 1];
-            rgba[dst + 2] = palRgb[idx * 3 + 2];
-            rgba[dst + 3] = a;
+            r = palRgb[idx * 3]; g = palRgb[idx * 3 + 1]; b = palRgb[idx * 3 + 2];
+          } else {
+            continue;
+          }
+          if (a === 255 || rgba[dst + 3] === 0) {
+            rgba[dst] = r; rgba[dst + 1] = g; rgba[dst + 2] = b; rgba[dst + 3] = a;
+          } else {
+            const inv = 255 - a;
+            rgba[dst] = (r * a + rgba[dst] * inv) / 255 | 0;
+            rgba[dst + 1] = (g * a + rgba[dst + 1] * inv) / 255 | 0;
+            rgba[dst + 2] = (b * a + rgba[dst + 2] * inv) / 255 | 0;
+            rgba[dst + 3] = Math.min(255, a + ((rgba[dst + 3] * inv) / 255 | 0));
           }
         }
       }
     }
+  }
+
+  function decodeTLHS(bytes, dv, off, sharedPal565) {
+    if (bytes[off] !== 0x54 || bytes[off + 1] !== 0x4c || bytes[off + 2] !== 0x48 || bytes[off + 3] !== 0x53) {
+      return null;
+    }
+    const w = dv.getUint32(off + 20, true);
+    const h = dv.getUint32(off + 24, true);
+    const ox = dv.getInt32(off + 28, true);
+    const oy = dv.getInt32(off + 32, true);
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    decodeTLHSLayer(bytes, dv, off, sharedPal565, rgba, w, h);
     return { w, h, ox, oy, rgba };
   }
 
