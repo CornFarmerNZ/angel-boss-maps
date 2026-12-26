@@ -1,16 +1,133 @@
-#fusion { background:var(--panel); border:1px solid #365463; padding:16px; border-radius:12px; margin-bottom:20px; font-size:14px; }
+#fusion { background:var(--panel); border:1px solid var(--border); padding:16px; border-radius:12px; margin-bottom:20px; font-size:14px; }
 #fusion h3 { margin:0; color:var(--mint); font-size:17px; font-weight:650; }
 #fusion .fp-line { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
 #fusion label { display:grid; gap:6px; font-size:13px; color:var(--muted); flex:1 1 230px; min-width:0; }
 #fusion :is(input,select) { width:100%; }
 #fp-range:not(:empty) { margin:16px 0 10px; font-weight:600; color:var(--mint); }
-#fp-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,294px),1fr)); gap:6px; margin:0; padding:0; }
-#fp-list li { display:flex; align-items:center; gap:8px; padding:6px 8px; background:var(--bg); border-radius:7px; overflow-wrap:anywhere; }
-#fp-list img { width:36px; height:36px; object-fit:contain; }
-#fp-list b { color:var(--mint); font-variant-numeric:tabular-nums; }
-#fp-list img, #fp-list b { flex:none; }
-#fp-list .fp-tier { flex:none; margin-left:auto; padding:3px 7px; border-radius:10px; font-size:11px; font-weight:700; }
-#fp-list [data-tier="Common"] { background:#cdeddd; color:#134e39; }
-#fp-list [data-tier="Uncommon"] { background:#cfe5ff; color:#124480; }
-#fp-list [data-tier="Rare"] { background:#eadbff; color:#60289a; }
-#fp-list [data-tier="Auspicious"] { background:#ffe39d; color:#723900; }
+
+/* Rarity color tokens (dark themes default) */
+#fusion {
+  --fp-c-bg: rgba(13, 148, 136, 0.16);  --fp-c-bd: rgba(94, 234, 212, 0.42);  --fp-c-fg: #5eead4; --fp-c-hl: rgba(13, 148, 136, 0.28);
+  --fp-u-bg: rgba(37, 99, 235, 0.18);   --fp-u-bd: rgba(96, 165, 250, 0.45);  --fp-u-fg: #93c5fd; --fp-u-hl: rgba(37, 99, 235, 0.30);
+  --fp-r-bg: rgba(124, 58, 237, 0.18);  --fp-r-bd: rgba(167, 139, 250, 0.45); --fp-r-fg: #d8b4fe; --fp-r-hl: rgba(124, 58, 237, 0.30);
+  --fp-a-bg: rgba(217, 119, 6, 0.20);   --fp-a-bd: rgba(251, 191, 36, 0.50);  --fp-a-fg: #fcd34d; --fp-a-hl: rgba(217, 119, 6, 0.34);
+}
+:root[data-theme="atlas"] #fusion,
+:root[data-theme="pastel"] #fusion {
+  --fp-c-bg: #ddf7f1; --fp-c-bd: #4ec9b0; --fp-c-fg: #0f766e; --fp-c-hl: #c5f0e6;
+  --fp-u-bg: #e1effe; --fp-u-bd: #60a0f5; --fp-u-fg: #1d4ed8; --fp-u-hl: #cde3fd;
+  --fp-r-bg: #efe9fe; --fp-r-bd: #9b7bf2; --fp-r-fg: #5b21b6; --fp-r-hl: #e3d7fd;
+  --fp-a-bg: #fdf0c8; --fp-a-bd: #d6a229; --fp-a-fg: #8a5a00; --fp-a-hl: #fbe5a2;
+}
+
+/* Bell Curve Panel */
+#fp-curve {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.fp-curve-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.fp-spot { min-height: 36px; display: flex; align-items: center; }
+.fp-spot-in { display: flex; align-items: center; gap: 10px; }
+.fp-spot-in img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.fp-spot-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.fp-spot-sub { font-size: 11.5px; color: var(--muted); }
+.fp-spot-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid;
+}
+.fp-legend { font-size: 11.5px; color: var(--muted); }
+
+.fp-svg-wrap { width: 100%; overflow-x: auto; }
+.fp-svg { width: 100%; min-width: 520px; height: 124px; display: block; }
+.fp-bar { cursor: pointer; transition: opacity 0.15s; }
+.fp-bar.dimmed { opacity: 0.22; }
+.fp-bar-rect { opacity: 0.85; transition: opacity 0.12s; }
+.fp-bar:hover .fp-bar-rect,
+.fp-bar-rect.hl { opacity: 1; stroke: var(--text); stroke-width: 2; }
+.fp-avg-dot { fill: #ef4444; }
+.fp-parent-mark { fill: var(--text); opacity: 0.85; }
+.fp-axis { font-size: 10.5px; fill: var(--muted); font-family: inherit; }
+.fp-axis-avg { fill: #ef4444; font-weight: 700; }
+
+.fp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+#fusion .fp-pill {
+  height: auto;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: transform 0.1s, opacity 0.15s;
+}
+#fusion .fp-pill:hover { transform: translateY(-1px); }
+#fusion .fp-pill.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.fp-hint { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+
+/* Rarity-tinted card & pill colors */
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Common"]:not(.active)     { background: var(--fp-c-bg); border-color: var(--fp-c-bd); color: var(--fp-c-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Uncommon"]:not(.active)   { background: var(--fp-u-bg); border-color: var(--fp-u-bd); color: var(--fp-u-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Rare"]:not(.active)       { background: var(--fp-r-bg); border-color: var(--fp-r-bd); color: var(--fp-r-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Auspicious"]:not(.active) { background: var(--fp-a-bg); border-color: var(--fp-a-bd); color: var(--fp-a-fg); }
+
+/* Outcome Grid (Version B: Rarity-tinted full card fill + full mob name) */
+#fp-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+#fp-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  list-style: none;
+  transition: transform 0.12s, background 0.14s, box-shadow 0.14s;
+}
+#fp-list li:hover,
+#fp-list li.hl {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+#fp-list li[data-tier="Common"]:is(:hover, .hl)     { background: var(--fp-c-hl); }
+#fp-list li[data-tier="Uncommon"]:is(:hover, .hl)   { background: var(--fp-u-hl); }
+#fp-list li[data-tier="Rare"]:is(:hover, .hl)       { background: var(--fp-r-hl); }
+#fp-list li[data-tier="Auspicious"]:is(:hover, .hl) { background: var(--fp-a-hl); }
+
+#fp-list img { width: 38px; height: 38px; object-fit: contain; image-rendering: pixelated; flex: none; }
+#fp-list .fp-info { min-width: 0; flex: 1; line-height: 1.3; }
+#fp-list .fp-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+#fp-list b { font-size: 12.5px; font-variant-numeric: tabular-nums; color: inherit; }
+#fp-list .fp-tier { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
+#fp-list .fp-name { display: block; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: break-word; margin-top: 1px; }
