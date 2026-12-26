@@ -77,20 +77,11 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
 
   const resultCol = document.createElement('div');
   resultCol.className = 'fp-result-col';
-  const resultWrap = document.createElement('div');
-  resultWrap.className = 'fp-result-wrap';
   const resultImg = new Image();
-  resultImg.className = 'fp-result-img';
+  resultImg.className = 'fp-plaque fp-result-plaque';
   resultImg.src = 'fusion_ui/result.png';
   resultImg.alt = 'Result';
-  const resultPreview = document.createElement('div');
-  resultPreview.className = 'fp-result-preview';
-  resultPreview.hidden = true;
-  const resultPreviewImg = new Image();
-  resultPreviewImg.alt = '';
-  resultPreview.append(resultPreviewImg);
-  resultWrap.append(resultImg, resultPreview);
-  resultCol.append(resultWrap);
+  resultCol.append(resultImg);
 
   altar.append(parentsRow, arrowWrap, resultCol);
   range.before(altar);
@@ -253,14 +244,8 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     return el;
   }
 
-  function setSpotlight(entry, showInResult = false) {
+  function setSpotlight(entry) {
     const spot = curveBox.querySelector('.fp-spot');
-    if (showInResult && entry?.pet?.art) {
-      resultPreviewImg.src = 'pets/' + entry.pet.art + '.png';
-      resultPreview.hidden = false;
-    } else {
-      resultPreview.hidden = true;
-    }
     if (!spot || !current) return;
     spot.replaceChildren();
     if (!entry) return;
@@ -302,7 +287,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   function setHover(idx) {
     if (!current) return;
     const entry = idx == null ? current.defaultEntry : current.matches[idx];
-    setSpotlight(entry, idx != null);
+    setSpotlight(entry);
     curveBox.querySelectorAll('.fp-bar-rect').forEach(r => {
       r.classList.toggle('hl', idx != null && Number(r.dataset.idx) === idx);
     });
@@ -314,7 +299,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   function renderCurrent() {
     list.replaceChildren();
     curveBox.replaceChildren();
-    resultPreview.hidden = true;
     if (!current || !current.matches.length) {
       curveBox.hidden = true;
       return;
@@ -435,7 +419,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       list.append(row);
     });
 
-    setSpotlight(current.defaultEntry, false);
+    setSpotlight(current.defaultEntry);
   }
 
   function update() {
@@ -449,7 +433,6 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       list.replaceChildren();
       curveBox.replaceChildren();
       curveBox.hidden = true;
-      resultPreview.hidden = true;
       return;
     }
     const mainId = Number(main.value);
