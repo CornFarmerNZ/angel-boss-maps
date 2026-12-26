@@ -1,7 +1,6 @@
 (() => {
   const MANIFEST_URL = 'sprites/index.json';
   const SHP_BASE = 'sprites/shp/';
-  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   let manifest = null;
   const rawCache = new Map();     // fileIdx -> Promise<{ frames }>
@@ -224,7 +223,6 @@
         active.delete(inst);
         continue;
       }
-      if (reducedMotion && !inst.hovering) continue;
       if (now - inst.last >= inst.delay) {
         inst.last = now;
         inst.step = (inst.step + 1) % inst.seq.length;
@@ -297,7 +295,6 @@
       last: performance.now(),
       loaded: false,
       variant: null,
-      hovering: false,
       draw() {
         if (!this.variant) return;
         const frameIdx = this.seq[this.step] ?? 0;
@@ -306,10 +303,6 @@
         this.ctx.drawImage(frame, 0, 0);
       },
     };
-    if (reducedMotion) {
-      canvas.addEventListener('pointerenter', () => { inst.hovering = true; ensureLoop(); });
-      canvas.addEventListener('pointerleave', () => { inst.hovering = false; });
-    }
     img._shpInst = inst;
     observer.observe(img);
   }
