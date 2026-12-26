@@ -111,31 +111,35 @@
       list.append(pair);
     });
     article.append(list);
-    if (p.stage === 0) return article;
-    const skills = node('ul');
-    for (const id of p.skills) {
-      const row = node('li');
-      const button = node('button');
-      button.type = 'button';
-      button.dataset.skill = id;
-      button.dataset.stage = p.stage;
-      button.append(icon('i' + id), data.skills[id]);
-      button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-controls', tip.id);
-      button.onkeydown = e => {
-        if (activeSkill !== button) return;
-        const offsets = {ArrowUp:-40, ArrowDown:40, PageUp:-tip.clientHeight, PageDown:tip.clientHeight,
-          Home:-tip.scrollHeight, End:tip.scrollHeight};
-        if (Object.hasOwn(offsets, e.key)) {
-          e.preventDefault();
-          tip.scrollTop += offsets[e.key];
-        }
-      };
-      button.onclick = () => activeSkill === button ? hideTip() : showTip(button);
-      row.append(button);
-      skills.append(row);
+    if (p.stage > 0) {
+      const skills = node('ul');
+      for (const id of p.skills) {
+        const row = node('li');
+        const button = node('button');
+        button.type = 'button';
+        button.dataset.skill = id;
+        button.dataset.stage = p.stage;
+        button.append(icon('i' + id), data.skills[id]);
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', tip.id);
+        button.onkeydown = e => {
+          if (activeSkill !== button) return;
+          const offsets = {ArrowUp:-40, ArrowDown:40, PageUp:-tip.clientHeight, PageDown:tip.clientHeight,
+            Home:-tip.scrollHeight, End:tip.scrollHeight};
+          if (Object.hasOwn(offsets, e.key)) {
+            e.preventDefault();
+            tip.scrollTop += offsets[e.key];
+          }
+        };
+        button.onclick = () => activeSkill === button ? hideTip() : showTip(button);
+        row.append(button);
+        skills.append(row);
+      }
+      article.append(p.skills.length ? skills : node('small','No skills listed for this form'));
     }
-    article.append(p.skills.length ? skills : node('small','No skills listed for this form'));
+    const note = node('small', 'Example stats at level 60');
+    note.className = 'stat-note';
+    article.append(note);
     return article;
   }
 
