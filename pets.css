@@ -22,7 +22,7 @@
 #pet-grid dd { margin:2px 0 0; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
 #pet-grid ul { display:grid; gap:7px; padding:0; margin:0; }
 #pet-grid li { list-style:none; }
-#pet-grid li button { display:flex; align-items:center; gap:10px; font-weight:600; text-align:left; width:fit-content; max-width:100%; height:auto; border:0; padding:0; background:transparent; cursor:help; }
+#pet-grid li button { display:flex; align-items:center; gap:10px; font-weight:600; text-align:left; width:fit-content; max-width:100%; height:auto; border:0; padding:0; background:transparent; cursor:pointer; }
 #pet-grid li button:is(:hover,:focus-visible) { color:var(--family); }
 #pet-skill-tip { position:fixed; z-index:95; overflow:auto; overscroll-behavior:contain; width:min(440px,calc(100vw - 24px)); padding:12px 14px; color:var(--text); font-size:14px; line-height:1.5; background:#0d1626; border:1px solid #48647c; border-radius:10px; box-shadow:0 8px 25px #0008; }
 #pet-skill-tip strong { color:#5eead4; display:block; margin-bottom:4px; }

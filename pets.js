@@ -20,18 +20,12 @@
   }
   const tip = node('div');
   tip.id = 'pet-skill-tip';
-  tip.setAttribute('role', 'tooltip');
+  tip.setAttribute('role', 'region');
   tip.hidden = true;
   document.body.append(tip);
-  let activeSkill, tipScrollY, closeTimer;
-  function deferClose() {
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(hideTip, 220);
-  }
-  tip.onpointerenter = () => clearTimeout(closeTimer);
-  tip.onpointerleave = e => { if (e.pointerType !== 'touch') deferClose(); };
+  let activeSkill, tipScrollY;
   function hideTip() {
-    clearTimeout(closeTimer);
+    activeSkill?.setAttribute('aria-expanded', 'false');
     activeSkill?.removeAttribute('aria-describedby');
     activeSkill = null;
     tip.hidden = true;
@@ -54,8 +48,10 @@
   function showTip(button) {
     hideTip();
     activeSkill = button;
+    button.setAttribute('aria-expanded', 'true');
     tipScrollY = window.scrollY;
     const id = button.dataset.skill;
+    tip.setAttribute('aria-label', data.skills[id]);
     tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]),
       node('small', 'Rank 6 at pet Lv. 60 · Unlocks every 10 levels from Lv. 5'),
       rankTable(id), node('small', 'Base values from game files. Levels above 200 are projected.'));
@@ -74,6 +70,7 @@
     if (!tip.contains(e.target) && !activeSkill?.contains(e.target)) hideTip();
   });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') hideTip();
     if (e.key === 'Escape' && activeSkill) {
       e.preventDefault();
       hideTip();
@@ -117,10 +114,8 @@
       button.type = 'button';
       button.dataset.skill = id;
       button.append(icon('i' + id), data.skills[id]);
-      button.onpointerenter = e => { if (e.pointerType !== 'touch') showTip(button); };
-      button.onpointerleave = e => { if (e.pointerType !== 'touch' && activeSkill === button) deferClose(); };
-      button.onfocus = () => { if (button.matches(':focus-visible')) showTip(button); };
-      button.onblur = () => { if (activeSkill === button && !tip.matches(':hover')) hideTip(); };
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', tip.id);
       button.onkeydown = e => {
         if (activeSkill !== button) return;
         const offsets = {ArrowUp:-40, ArrowDown:40, PageUp:-tip.clientHeight, PageDown:tip.clientHeight,
@@ -130,7 +125,7 @@
           tip.scrollTop += offsets[e.key];
         }
       };
-      button.onclick = () => showTip(button);
+      button.onclick = () => activeSkill === button ? hideTip() : showTip(button);
       row.append(button);
       skills.append(row);
     }
