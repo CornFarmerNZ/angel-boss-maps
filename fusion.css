@@ -206,17 +206,19 @@
 
 /* Rarity color tokens (dark themes default) */
 #fusion {
-  --fp-c-bg: rgba(13, 148, 136, 0.16);  --fp-c-bd: rgba(94, 234, 212, 0.42);  --fp-c-fg: #5eead4; --fp-c-hl: rgba(13, 148, 136, 0.28);
-  --fp-u-bg: rgba(37, 99, 235, 0.18);   --fp-u-bd: rgba(96, 165, 250, 0.45);  --fp-u-fg: #93c5fd; --fp-u-hl: rgba(37, 99, 235, 0.30);
-  --fp-r-bg: rgba(124, 58, 237, 0.18);  --fp-r-bd: rgba(167, 139, 250, 0.45); --fp-r-fg: #d8b4fe; --fp-r-hl: rgba(124, 58, 237, 0.30);
-  --fp-a-bg: rgba(217, 119, 6, 0.20);   --fp-a-bd: rgba(251, 191, 36, 0.50);  --fp-a-fg: #fcd34d; --fp-a-hl: rgba(217, 119, 6, 0.34);
+  --fp-stripe: rgba(255, 255, 255, 0.055);
+  --fp-c-bg: rgba(13, 148, 136, 0.16);  --fp-c-bd: rgba(94, 234, 212, 0.42);  --fp-c-fg: #5eead4; --fp-c-hl: rgba(13, 148, 136, 0.34);
+  --fp-u-bg: rgba(37, 99, 235, 0.18);   --fp-u-bd: rgba(96, 165, 250, 0.45);  --fp-u-fg: #93c5fd; --fp-u-hl: rgba(37, 99, 235, 0.36);
+  --fp-r-bg: rgba(124, 58, 237, 0.18);  --fp-r-bd: rgba(167, 139, 250, 0.45); --fp-r-fg: #d8b4fe; --fp-r-hl: rgba(124, 58, 237, 0.36);
+  --fp-a-bg: rgba(217, 119, 6, 0.20);   --fp-a-bd: rgba(251, 191, 36, 0.50);  --fp-a-fg: #fcd34d; --fp-a-hl: rgba(217, 119, 6, 0.40);
 }
 :root[data-theme="atlas"] #fusion,
 :root[data-theme="pastel"] #fusion {
-  --fp-c-bg: #ddf7f1; --fp-c-bd: #4ec9b0; --fp-c-fg: #0f766e; --fp-c-hl: #c5f0e6;
-  --fp-u-bg: #e1effe; --fp-u-bd: #60a0f5; --fp-u-fg: #1d4ed8; --fp-u-hl: #cde3fd;
-  --fp-r-bg: #efe9fe; --fp-r-bd: #9b7bf2; --fp-r-fg: #5b21b6; --fp-r-hl: #e3d7fd;
-  --fp-a-bg: #fdf0c8; --fp-a-bd: #d6a229; --fp-a-fg: #8a5a00; --fp-a-hl: #fbe5a2;
+  --fp-stripe: rgba(255, 255, 255, 0.34);
+  --fp-c-bg: #ddf7f1; --fp-c-bd: #4ec9b0; --fp-c-fg: #0f766e; --fp-c-hl: #b8ece0;
+  --fp-u-bg: #e1effe; --fp-u-bd: #60a0f5; --fp-u-fg: #1d4ed8; --fp-u-hl: #bfdcfc;
+  --fp-r-bg: #efe9fe; --fp-r-bd: #9b7bf2; --fp-r-fg: #5b21b6; --fp-r-hl: #dacafc;
+  --fp-a-bg: #fdf0c8; --fp-a-bd: #d6a229; --fp-a-fg: #8a5a00; --fp-a-hl: #f9dd8a;
 }
 
 /* Bell Curve Panel */
@@ -291,10 +293,10 @@
 .fp-hint { margin-left: auto; font-size: 11.5px; color: var(--muted); }
 
 /* Rarity-tinted card & pill colors */
-#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Common"]:not(.active)     { background: var(--fp-c-bg); border-color: var(--fp-c-bd); color: var(--fp-c-fg); }
-#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Uncommon"]:not(.active)   { background: var(--fp-u-bg); border-color: var(--fp-u-bd); color: var(--fp-u-fg); }
-#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Rare"]:not(.active)       { background: var(--fp-r-bg); border-color: var(--fp-r-bd); color: var(--fp-r-fg); }
-#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Auspicious"]:not(.active) { background: var(--fp-a-bg); border-color: var(--fp-a-bd); color: var(--fp-a-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Common"]:not(.active)     { background-color: var(--fp-c-bg); border-color: var(--fp-c-bd); color: var(--fp-c-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Uncommon"]:not(.active)   { background-color: var(--fp-u-bg); border-color: var(--fp-u-bd); color: var(--fp-u-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Rare"]:not(.active)       { background-color: var(--fp-r-bg); border-color: var(--fp-r-bd); color: var(--fp-r-fg); }
+#fusion :is(.fp-pill, .fp-spot-pill, #fp-list li)[data-tier="Auspicious"]:not(.active) { background-color: var(--fp-a-bg); border-color: var(--fp-a-bd); color: var(--fp-a-fg); }
 
 /* Outcome Grid (Version B: Rarity-tinted full card fill + full mob name) */
 #fp-list {
@@ -312,17 +314,25 @@
   border: 1.5px solid var(--border);
   border-radius: 9px;
   list-style: none;
-  transition: transform 0.12s, background 0.14s, box-shadow 0.14s;
+  background-image: repeating-linear-gradient(-45deg, transparent, transparent 8px, var(--fp-stripe) 8px, var(--fp-stripe) 14px);
+  transition: transform 0.14s, background-color 0.14s, box-shadow 0.14s, border-color 0.14s, opacity 0.14s;
+}
+#fp-list.has-hover li:not(.hl) {
+  opacity: 0.55;
 }
 #fp-list li:hover,
 #fp-list li.hl {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  opacity: 1;
+  position: relative;
+  z-index: 2;
+  transform: translateY(-3px) scale(1.03);
+  border-color: var(--text);
+  box-shadow: 0 0 0 2.5px var(--text), 0 8px 20px rgba(0, 0, 0, 0.24);
 }
-#fp-list li[data-tier="Common"]:is(:hover, .hl)     { background: var(--fp-c-hl); }
-#fp-list li[data-tier="Uncommon"]:is(:hover, .hl)   { background: var(--fp-u-hl); }
-#fp-list li[data-tier="Rare"]:is(:hover, .hl)       { background: var(--fp-r-hl); }
-#fp-list li[data-tier="Auspicious"]:is(:hover, .hl) { background: var(--fp-a-hl); }
+#fp-list li[data-tier="Common"]:is(:hover, .hl)     { background-color: var(--fp-c-hl); }
+#fp-list li[data-tier="Uncommon"]:is(:hover, .hl)   { background-color: var(--fp-u-hl); }
+#fp-list li[data-tier="Rare"]:is(:hover, .hl)       { background-color: var(--fp-r-hl); }
+#fp-list li[data-tier="Auspicious"]:is(:hover, .hl) { background-color: var(--fp-a-hl); }
 
 #fp-list img { width: 38px; height: 38px; object-fit: contain; image-rendering: pixelated; flex: none; }
 #fp-list .fp-info { min-width: 0; flex: 1; line-height: 1.3; }

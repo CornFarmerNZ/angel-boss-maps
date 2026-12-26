@@ -291,6 +291,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     curveBox.querySelectorAll('.fp-bar-rect').forEach(r => {
       r.classList.toggle('hl', idx != null && Number(r.dataset.idx) === idx);
     });
+    list.classList.toggle('has-hover', idx != null);
     list.querySelectorAll('li').forEach(li => {
       li.classList.toggle('hl', idx != null && Number(li.dataset.idx) === idx);
     });
