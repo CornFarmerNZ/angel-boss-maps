@@ -23,30 +23,62 @@
   tip.setAttribute('role', 'tooltip');
   tip.hidden = true;
   document.body.append(tip);
-  let activeSkill, tipScrollY;
+  let activeSkill, tipScrollY, closeTimer;
+  function deferClose() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(hideTip, 220);
+  }
+  tip.onpointerenter = () => clearTimeout(closeTimer);
+  tip.onpointerleave = e => { if (e.pointerType !== 'touch') deferClose(); };
   function hideTip() {
+    clearTimeout(closeTimer);
     activeSkill?.removeAttribute('aria-describedby');
     activeSkill = null;
     tip.hidden = true;
+  }
+  function rankTable(id) {
+    const table = node('table');
+    const head = table.createTHead().insertRow();
+    for (const title of ['Rank', 'Pet Lv.', 'MP cost', 'Effect values']) {
+      head.append(node('th', title));
+    }
+    const body = table.createTBody();
+    data.ranks[id].forEach(([cost, effect], i) => {
+      const row = body.insertRow();
+      const level = 5 + i * 10;
+      if (level <= 60 && level + 10 > 60) row.className = 'current-rank';
+      row.append(node('th', i + 1), node('td', level), node('td', cost ?? '—'), node('td', effect));
+    });
+    return table;
   }
   function showTip(button) {
     hideTip();
     activeSkill = button;
     tipScrollY = window.scrollY;
     const id = button.dataset.skill;
-    tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]));
+    tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]),
+      node('small', 'Rank 6 at pet Lv. 60 · Unlocks every 10 levels from Lv. 5'),
+      rankTable(id), node('small', 'Base values from game files. Levels above 200 are projected.'));
     tip.hidden = false;
+    tip.scrollTop = 0;
     button.setAttribute('aria-describedby', tip.id);
     const box = button.getBoundingClientRect();
+    const above = box.top > innerHeight - box.bottom;
+    const space = above ? box.top : innerHeight - box.bottom;
+    tip.style.maxHeight = Math.min(410, Math.max(120, space - 16)) + 'px';
     const left = Math.min(box.left, document.documentElement.clientWidth - tip.offsetWidth - 12);
     tip.style.left = Math.max(12, left) + 'px';
-    tip.style.top = (box.top >= tip.offsetHeight + 12
-      ? box.top - tip.offsetHeight - 6 : box.bottom + 6) + 'px';
+    tip.style.top = (above ? box.top - tip.offsetHeight - 4 : box.bottom + 4) + 'px';
   }
   document.addEventListener('pointerdown', e => {
-    if (!activeSkill?.contains(e.target)) hideTip();
+    if (!tip.contains(e.target) && !activeSkill?.contains(e.target)) hideTip();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && activeSkill) {
+      e.preventDefault();
+      hideTip();
+    }
+  });
   window.addEventListener('scroll', () => {
     if (activeSkill && window.scrollY !== tipScrollY) hideTip();
   }, {passive:true});
@@ -62,7 +94,15 @@
       node('div', p.family + ' · ' + p.role));
     head.append(portrait, info);
     article.append(head);
-    if (p.fusion.length) article.append(node('small', 'Fusion ID ' + p.fusion.join(' / ')));
+    if (p.fusion.length) {
+      const meta = node('small', 'Fusion ID ' + p.fusion.join(' / '));
+      if (p.capturedFrom) {
+        const tag = node('b', 'Caught pet');
+        tag.className = 'caught-pet';
+        meta.append(' ', tag);
+      }
+      article.append(meta);
+    }
     const list = node('dl');
     stats.forEach((name, i) => {
       const pair = node('div');
@@ -78,9 +118,18 @@
       button.dataset.skill = id;
       button.append(icon('i' + id), data.skills[id]);
       button.onpointerenter = e => { if (e.pointerType !== 'touch') showTip(button); };
-      button.onpointerleave = e => { if (e.pointerType !== 'touch' && activeSkill === button) hideTip(); };
+      button.onpointerleave = e => { if (e.pointerType !== 'touch' && activeSkill === button) deferClose(); };
       button.onfocus = () => { if (button.matches(':focus-visible')) showTip(button); };
-      button.onblur = () => { if (activeSkill === button) hideTip(); };
+      button.onblur = () => { if (activeSkill === button && !tip.matches(':hover')) hideTip(); };
+      button.onkeydown = e => {
+        if (activeSkill !== button) return;
+        const offsets = {ArrowUp:-40, ArrowDown:40, PageUp:-tip.clientHeight, PageDown:tip.clientHeight,
+          Home:-tip.scrollHeight, End:tip.scrollHeight};
+        if (Object.hasOwn(offsets, e.key)) {
+          e.preventDefault();
+          tip.scrollTop += offsets[e.key];
+        }
+      };
       button.onclick = () => showTip(button);
       row.append(button);
       skills.append(row);
@@ -120,11 +169,12 @@
     pending = true;
     status.textContent = 'Loading pets…';
     try {
-      const response = await fetch('pets/cards.json?v=3');
+      const response = await fetch('pets/cards.json?v=4');
       if (!response.ok) throw Error();
       const catalog = await response.json();
       for (const p of catalog.pets) {
-        p.search = [p.name, p.role, p.family, p.id, p.capturedFrom, ...p.fusion, ...p.skills.map(i => catalog.skills[i])].join(' ').toLowerCase();
+        p.search = [p.name, p.role, p.family, p.id, p.capturedFrom, p.capturedFrom ? 'caught pet' : '',
+          ...p.fusion, ...p.skills.map(i => catalog.skills[i])].join(' ').toLowerCase();
       }
       data = catalog;
       filter();

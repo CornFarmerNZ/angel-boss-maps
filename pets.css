@@ -24,11 +24,24 @@
 #pet-grid li { list-style:none; }
 #pet-grid li button { display:flex; align-items:center; gap:10px; font-weight:600; text-align:left; width:100%; height:auto; border:0; padding:0; background:transparent; cursor:help; }
 #pet-grid li button:is(:hover,:focus-visible) { color:var(--family); }
-#pet-skill-tip { position:fixed; z-index:95; pointer-events:none; width:min(315px,calc(100vw - 24px)); padding:12px 14px; color:var(--text); font-size:14px; line-height:1.5; background:#0d1626; border:1px solid #48647c; border-radius:10px; box-shadow:0 8px 25px #0008; }
+#pet-skill-tip { position:fixed; z-index:95; overflow:auto; overscroll-behavior:contain; width:min(440px,calc(100vw - 24px)); padding:12px 14px; color:var(--text); font-size:14px; line-height:1.5; background:#0d1626; border:1px solid #48647c; border-radius:10px; box-shadow:0 8px 25px #0008; }
 #pet-skill-tip strong { color:#5eead4; display:block; margin-bottom:4px; }
 #pet-grid li img { width:32px; height:32px; border-radius:5px; image-rendering:pixelated; }
 @media(max-width:600px) {
   #pet-atlas { padding:14px; }
   #pet-filters { padding:10px; }
   body:has(#pet-atlas:not([hidden])) .toolbar { position:static; }
+}
+
+#pet-grid .caught-pet { margin-left:10px; color:var(--family); border:1px solid currentColor; border-radius:6px; padding:1px 6px; font-size:12px; }
+#pet-skill-tip small { display:block; color:#b4c8dc; font-size:12px; margin-top:8px; }
+#pet-skill-tip table { width:100%; border-spacing:0; margin-top:8px; font-size:12px; font-variant-numeric:tabular-nums; line-height:1.4; }
+#pet-skill-tip :is(td,th) { padding:6px 5px; text-align:center; border-bottom:1px solid #263950; }
+#pet-skill-tip thead th { position:sticky; top:-12px; background:#23344d; white-space:nowrap; }
+#pet-skill-tip tr > :last-child { text-align:left; width:100%; }
+#pet-skill-tip tbody th { font-weight:600; }
+#pet-skill-tip .current-rank { background:#153c42; color:#80f4df; font-weight:700; }
+@media(max-width:480px) {
+  #pet-skill-tip { padding-inline:9px; }
+  #pet-skill-tip :is(td,th) { padding-inline:3px; }
 }
