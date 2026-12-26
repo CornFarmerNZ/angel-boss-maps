@@ -56,10 +56,12 @@
 
   function applyFilters() {
     const market = curFilter === 'stalls';
-    document.querySelector('#gallery').hidden = market;
-    document.querySelector('.controls').style.display = market ? 'none' : '';
+    const pets = curFilter === 'pets';
+    document.querySelector('#pet-atlas').hidden = !pets;
+    document.querySelector('#gallery').hidden = market || pets;
+    document.querySelector('.controls').style.display = market || pets ? 'none' : '';
     document.querySelector('#market').hidden = !market;
-    if (market) return;
+    if (market || pets) return;
     const q = document.getElementById('search').value.trim().toLowerCase();
     let visibleCards = 0;
     document.querySelectorAll('.exp-section').forEach(sec => {

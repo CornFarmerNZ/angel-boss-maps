@@ -1,0 +1,30 @@
+#pet-atlas { max-width:1600px; margin:auto; padding:24px; --mint:#5eead4; }
+#pet-atlas h2 { font-size:26px; color:var(--mint); margin:0; }
+#pet-atlas h2 span { font-size:15px; color:var(--text); }
+#pet-atlas p { color:var(--muted); font-size:14px; margin:8px 0 16px; line-height:1.6; }
+#pet-filters { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px; border:1px solid var(--border); background:var(--panel); border-radius:12px; margin-bottom:16px; }
+#pet-filters label { display:grid; gap:5px; font-size:12px; font-weight:600; color:var(--muted); flex:1 1 125px; min-width:0; }
+#pet-filters label:first-child { flex:3 1 260px; }
+#pet-atlas :is(input,select,button) { font-family:inherit; font-size:14px; color:var(--text); border-radius:7px; padding:9px; min-width:0; height:40px; border:1px solid #35435b; background:var(--bg); }
+#pet-atlas button { background:var(--panel2); cursor:pointer; padding-inline:18px; }
+#pet-atlas button:hover { border-color:var(--mint); }
+#pet-more { display:block; margin:22px auto; }
+#pet-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr)); gap:16px; }
+#pet-grid article { padding:16px; border:1px solid var(--border); border-top:3px solid var(--family); background:var(--panel); border-radius:14px; overflow-wrap:anywhere; font-size:14px; }
+#pet-grid article > div { display:flex; gap:14px; align-items:center; min-height:86px; color:var(--muted); }
+#pet-grid article > div > span { display:grid; place-items:center; flex:none; width:84px; height:84px; border:1px solid var(--family); border-radius:50%; background:radial-gradient(#334963,var(--bg)); font-size:24px; color:var(--family); }
+#pet-grid span img { max-width:80px; max-height:80px; }
+#pet-grid h3 { margin:4px 0; font-size:20px; line-height:1.15; color:#fff; }
+#pet-grid small { font-size:13px; color:var(--family); }
+#pet-grid article > small { display:block; margin-top:10px; color:var(--muted); }
+#pet-grid dl { display:grid; grid-template-columns:repeat(4,1fr); gap:12px 4px; background:var(--bg); padding:14px 4px; border-radius:9px; text-align:center; margin:14px 0; }
+#pet-grid dt { font-size:11px; font-weight:600; color:var(--muted); }
+#pet-grid dd { margin:2px 0 0; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
+#pet-grid ul { display:grid; gap:7px; padding:0; margin:0; }
+#pet-grid li { display:flex; align-items:center; gap:10px; font-weight:600; }
+#pet-grid li img { width:32px; height:32px; border-radius:5px; image-rendering:pixelated; }
+@media(max-width:600px) {
+  #pet-atlas { padding:14px; }
+  #pet-filters { padding:10px; }
+  body:has(#pet-atlas:not([hidden])) .toolbar { position:static; }
+}
