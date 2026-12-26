@@ -59,10 +59,7 @@
       node('div', p.family + ' · ' + p.role));
     head.append(portrait, info);
     article.append(head);
-    const meta = [];
-    if (p.fusion.length) meta.push('Fusion ID ' + p.fusion.join(' / '));
-    if (p.rank.length) meta.push('Possible rank ' + p.rank.join(' / '));
-    if (meta.length) article.append(node('small', meta.join('   ·   ')));
+    if (p.fusion.length) article.append(node('small', 'Fusion ID ' + p.fusion.join(' / ')));
     const list = node('dl');
     stats.forEach((name, i) => {
       const pair = node('div');
@@ -103,12 +100,11 @@
     const scope = get('scope').value;
     const family = get('family').value, stage = get('stage').value, sort = get('sort').value;
     results = data.pets.filter(p => (scope !== 'fusion' || p.fusion.length)
-      && (scope !== 'ranked' || p.rank.length) && (!family || p.family === family)
+      && (!family || p.family === family)
       && (!stage || String(p.stage) === stage) && (!query || p.search.includes(query)));
     if (sort === 'name') results.sort((a,b) => a.name.localeCompare(b.name));
     else if (sort === 'fusion') results.sort((a,b) => (a.fusion[0] ?? Infinity) - (b.fusion[0] ?? Infinity));
     else if (sort) results.sort((a,b) => b.stats[sort] - a.stats[sort]);
-    else if (scope === 'ranked') results.sort((a,b) => b.rank.at(-1) - a.rank.at(-1) || a.name.localeCompare(b.name));
     else if (scope === 'fusion') results.sort((a,b) => b.skills.length - a.skills.length || a.fusion[0] - b.fusion[0]);
     hideTip();
     grid.replaceChildren();
