@@ -116,11 +116,11 @@
     pending = true;
     status.textContent = 'Loading pets…';
     try {
-      const response = await fetch('pets/cards.json?v=2');
+      const response = await fetch('pets/cards.json?v=3');
       if (!response.ok) throw Error();
       const catalog = await response.json();
       for (const p of catalog.pets) {
-        p.search = [p.name, p.role, p.family, p.id, ...p.fusion, ...p.skills.map(i => catalog.skills[i])].join(' ').toLowerCase();
+        p.search = [p.name, p.role, p.family, p.id, p.capturedFrom, ...p.fusion, ...p.skills.map(i => catalog.skills[i])].join(' ').toLowerCase();
       }
       data = catalog;
       filter();
