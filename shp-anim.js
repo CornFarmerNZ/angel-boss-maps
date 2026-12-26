@@ -142,23 +142,21 @@
   }
 
   function applyBias(rgba, biasTuple) {
-    if (!biasTuple || !biasTuple[0]) return rgba;
-    const [biasVal, color565 = 0, rng = 160] = biasTuple;
+    if (!biasTuple || !biasTuple[0] || !biasTuple[1]) return rgba;
+    const [biasVal, color565, rng = 160] = biasTuple;
     const dh = (biasVal & 0xff) / 60;
     const sRaw = (biasVal >> 8) & 0xff;
     const lRaw = (biasVal >> 16) & 0xff;
     const ds = (sRaw >= 128 ? sRaw - 256 : sRaw) / 100;
     const dl = (lRaw >= 128 ? lRaw - 256 : lRaw) / 100;
-    const target = color565 ? rgb565ToRgb(color565) : null;
+    const target = rgb565ToRgb(color565);
     const rngSq = rng * rng;
     const out = new Uint8ClampedArray(rgba);
     for (let i = 0; i < out.length; i += 4) {
       if (out[i + 3] === 0) continue;
       const r = out[i], g = out[i + 1], b = out[i + 2];
-      if (target) {
-        const dr = r - target[0], dg = g - target[1], db = b - target[2];
-        if (dr * dr + dg * dg + db * db > rngSq) continue;
-      }
+      const dr = r - target[0], dg = g - target[1], db = b - target[2];
+      if (dr * dr + dg * dg + db * db > rngSq) continue;
       let [h, l, s] = rgbToHls(r / 255, g / 255, b / 255);
       h = (h + dh) % 1;
       if (h < 0) h += 1;
@@ -181,8 +179,8 @@
   }
 
   function loadVariant(rec) {
-    const [fileIdx, , , baseBias = null, maskBias = null] = rec;
-    const key = JSON.stringify([fileIdx, baseBias, maskBias]);
+    const [fileIdx, , , baseBias = null] = rec;
+    const key = JSON.stringify([fileIdx, baseBias]);
     if (!variantCache.has(key)) {
       variantCache.set(key, loadRawSpr(fileIdx).then(raw => {
         if (!raw) return null;
@@ -199,7 +197,6 @@
         const canvases = frames.map(f => {
           let rgba = f.rgba;
           if (baseBias) rgba = applyBias(rgba, baseBias);
-          if (maskBias) rgba = applyBias(rgba, maskBias);
           const c = document.createElement('canvas');
           c.width = boxW;
           c.height = boxH;
