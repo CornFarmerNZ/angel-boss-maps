@@ -1,0 +1,348 @@
+/* Theme Switcher Control */
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.theme-switcher select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.theme-switcher select:hover,
+.theme-switcher select:focus { border-color: var(--acc); }
+
+/* ==========================================================================
+   THEME 1: CELESTIAL ATLAS (Light · Storybook Parchment & Burnished Gold)
+   ========================================================================== */
+:root[data-theme="atlas"] {
+  --bg: #f3eadb;
+  --panel: #fbf7ef;
+  --panel2: #efe4d0;
+  --border: #cbb692;
+  --text: #2a1f16;
+  --muted: #6e5a44;
+  --acc: #9e2a2b;
+}
+:root[data-theme="atlas"] body {
+  background: radial-gradient(circle at 18% -5%, #fdfaf3 0%, #f1e5d1 55%, #e6d5ba 100%);
+  color: var(--text);
+}
+:root[data-theme="atlas"] h1 {
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  background: linear-gradient(90deg, #4a2c11, #9e2a2b, #9a6b12);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="atlas"] :is(h2, h3, .ctitle, .sec-head h2) {
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+}
+:root[data-theme="atlas"] .toolbar {
+  background: rgba(246, 238, 224, 0.92);
+  border-bottom: 1px solid #cbb692;
+}
+:root[data-theme="atlas"] .stat b,
+:root[data-theme="atlas"] .bname,
+:root[data-theme="atlas"] #market h3,
+:root[data-theme="atlas"] #pet-grid h3,
+:root[data-theme="atlas"] .schedule-title,
+:root[data-theme="atlas"] .schedule-tbl tbody th { color: #3a2310; }
+:root[data-theme="atlas"] .tab:hover { color: #3a2310; border-color: #9c7a44; }
+:root[data-theme="atlas"] .tab.active {
+  background: #9e2a2b;
+  color: #fff9ef;
+  border-color: #7c1f20;
+  box-shadow: 0 2px 8px rgba(158, 42, 43, 0.25);
+}
+:root[data-theme="atlas"] .tab.active .count { background: rgba(255,255,255,0.22); color: #fff9ef; }
+:root[data-theme="atlas"] .tab .count { background: rgba(74, 44, 17, 0.09); color: #4a2c11; }
+:root[data-theme="atlas"] .size-btn.active,
+:root[data-theme="atlas"] .size-btn:hover { color: #3a2310; border-color: #9e2a2b; }
+:root[data-theme="atlas"] :is(.card, #market article, #pet-grid article, #market-filters, #pet-filters, .stat, .schedule-wrap) {
+  box-shadow: inset 0 0 0 3px #fbf7ef, inset 0 0 0 4px rgba(156, 122, 68, 0.22), 0 3px 12px rgba(74, 44, 17, 0.08);
+}
+:root[data-theme="atlas"] :is(.card:hover, #market article:hover) { border-color: #9c7a44; }
+:root[data-theme="atlas"] .boss-row { border-color: #d8c7aa; }
+:root[data-theme="atlas"] .bspr { background: #e8dcc7; }
+:root[data-theme="atlas"] .zcoords,
+:root[data-theme="atlas"] .bmeta code { color: #4a3520; }
+:root[data-theme="atlas"] .note { color: #8a5600; background: rgba(180, 120, 10, 0.10); border-color: rgba(180, 120, 10, 0.30); }
+:root[data-theme="atlas"] .schedule-tbl thead th { background: rgba(158, 42, 43, 0.10); color: #8b2021; }
+:root[data-theme="atlas"] .schedule-tbl th,
+:root[data-theme="atlas"] .schedule-tbl td { border-bottom-color: rgba(156, 122, 68, 0.35); }
+:root[data-theme="atlas"] .schedule-tbl tbody th { background: rgba(203, 182, 146, 0.35); }
+:root[data-theme="atlas"] #market h2 { color: #8b2021; }
+:root[data-theme="atlas"] #market :is(input, select, button),
+:root[data-theme="atlas"] #pet-atlas :is(input, select, button) { border-color: #bda67e; }
+:root[data-theme="atlas"] #market button:hover { border-color: #9e2a2b; }
+:root[data-theme="atlas"] #market .price,
+:root[data-theme="atlas"] #market .stall-link { color: #9a6b12; }
+:root[data-theme="atlas"] #market .seller { color: #2d5a7b; }
+:root[data-theme="atlas"] #market .bonus { color: #237043; }
+:root[data-theme="atlas"] #market .gems { color: #6b3fa0; }
+:root[data-theme="atlas"] #market summary { color: #2d5a7b; }
+:root[data-theme="atlas"] #item-tooltip {
+  background: #241911;
+  border-color: #b88b4a;
+  color: #f4ead8;
+}
+:root[data-theme="atlas"] #item-tooltip .item-icon-frame { background: #17100b; border-color: #7c5c30; }
+:root[data-theme="atlas"] #item-tooltip .tip-title { color: #f5c96b; }
+:root[data-theme="atlas"] #item-tooltip .attributes { color: #efe3cf; }
+:root[data-theme="atlas"] #pet-atlas { --mint: #1f6f66; }
+:root[data-theme="atlas"] #pet-grid article > div > span { background: radial-gradient(#e7d8be, #fbf7ef); }
+:root[data-theme="atlas"] #pet-skill-tip { background: #241911; border-color: #b88b4a; color: #f4ead8; }
+:root[data-theme="atlas"] #pet-skill-tip strong { color: #f5c96b; }
+:root[data-theme="atlas"] #pet-skill-tip thead th { background: #38271a; }
+
+/* ==========================================================================
+   THEME 2: AETHER GLASS (Dark · Celestial Indigo & Frosted Aurora)
+   ========================================================================== */
+:root[data-theme="aether"] {
+  --bg: #060a18;
+  --panel: rgba(16, 24, 52, 0.72);
+  --panel2: rgba(26, 38, 78, 0.76);
+  --border: rgba(148, 187, 255, 0.20);
+  --text: #eef5ff;
+  --muted: #98abcf;
+  --acc: #38bdf8;
+}
+:root[data-theme="aether"] body {
+  background:
+    radial-gradient(ellipse at 12% -8%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+    radial-gradient(ellipse at 88% -5%, rgba(192, 132, 252, 0.20) 0%, transparent 44%),
+    linear-gradient(180deg, #090f26 0%, #050814 100%);
+  background-attachment: fixed;
+}
+:root[data-theme="aether"] h1 {
+  background: linear-gradient(90deg, #ffffff, #7dd3fc, #d8b4fe, #fde047);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="aether"] .toolbar {
+  background: rgba(7, 11, 26, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom-color: rgba(148, 187, 255, 0.18);
+}
+:root[data-theme="aether"] :is(.card, #market article, #pet-grid article, #market-filters, #pet-filters, .stat, .schedule-wrap) {
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="aether"] :is(.card:hover, #market article:hover) {
+  border-color: rgba(125, 211, 252, 0.52);
+  box-shadow: 0 10px 32px rgba(56, 189, 248, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="aether"] .tab.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(192, 132, 252, 0.26));
+  border-color: #7dd3fc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+:root[data-theme="aether"] #market h2 { color: #fde047; }
+:root[data-theme="aether"] #market .price,
+:root[data-theme="aether"] #market .stall-link { color: #fde047; }
+:root[data-theme="aether"] #market .seller { color: #7dd3fc; }
+:root[data-theme="aether"] #item-tooltip {
+  background: rgba(8, 13, 32, 0.94);
+  backdrop-filter: blur(14px);
+  border-color: rgba(125, 211, 252, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.15);
+}
+
+/* ==========================================================================
+   THEME 3: PIXEL TAVERN (Dark · Classic 2006 MMORPG Beveled Window Chrome)
+   ========================================================================== */
+:root[data-theme="retro"] {
+  --bg: #12192b;
+  --panel: #1f2b47;
+  --panel2: #151e34;
+  --border: #5a6f9c;
+  --text: #eef3ff;
+  --muted: #9cb0d8;
+  --acc: #f0c05a;
+}
+:root[data-theme="retro"] body {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 4px),
+    linear-gradient(180deg, #1b253d 0%, #101626 100%);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+:root[data-theme="retro"] h1 {
+  font-family: 'Trebuchet MS', Consolas, monospace;
+  background: linear-gradient(180deg, #fff5cc 0%, #f0c05a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="retro"] :is(h2, h3, .ctitle, .sec-head h2) {
+  font-family: 'Trebuchet MS', Consolas, monospace;
+  color: #ffe082;
+}
+:root[data-theme="retro"] .toolbar {
+  background: #18223a;
+  border-bottom: 2px solid #5a6f9c;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="retro"] :is(.card, #market article, #pet-grid article, #market-filters, #pet-filters, .stat, .schedule-wrap) {
+  border: 2px solid #4d628f;
+  border-radius: 4px;
+  box-shadow: inset 2px 2px 0 #3a4f7a, inset -2px -2px 0 #0d1322, 0 4px 0 rgba(0, 0, 0, 0.42);
+}
+:root[data-theme="retro"] :is(.card:hover, #market article:hover) { border-color: #f0c05a; transform: none; }
+:root[data-theme="retro"] .tab {
+  border-radius: 4px;
+  border-width: 2px;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.18), inset -1px -1px 0 rgba(0,0,0,0.45);
+}
+:root[data-theme="retro"] .tab.active {
+  background: linear-gradient(180deg, #3c5488 0%, #24365e 100%);
+  color: #ffe082;
+  border-color: #f0c05a;
+  box-shadow: inset 1px 1px 0 rgba(255, 224, 130, 0.4);
+}
+:root[data-theme="retro"] :is(#market .item-icon-frame, #item-tooltip .item-icon-frame, .bspr) {
+  background: #0d1322;
+  border: 2px solid #5c729f;
+  border-radius: 3px;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.7), inset -1px -1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="retro"] #market :is(input, select, button),
+:root[data-theme="retro"] #pet-atlas :is(input, select, button),
+:root[data-theme="retro"] .theme-switcher select,
+:root[data-theme="retro"] #search,
+:root[data-theme="retro"] .size-btn {
+  border-radius: 3px;
+  border-width: 2px;
+  border-color: #536896;
+}
+:root[data-theme="retro"] #market .price,
+:root[data-theme="retro"] #market .stall-link { color: #ffd54f; }
+:root[data-theme="retro"] #market .seller { color: #80d8ff; }
+:root[data-theme="retro"] #market .bonus { color: #69f0ae; }
+:root[data-theme="retro"] #item-tooltip {
+  background: #111829;
+  border: 2px solid #f0c05a;
+  border-radius: 4px;
+  box-shadow: inset 2px 2px 0 #2c3e66, 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+:root[data-theme="retro"] #pet-skill-tip {
+  background: #111829;
+  border: 2px solid #f0c05a;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   THEME 4: PASTEL LYCEUM (Light · Kawaii Pop & Tactile Ink Outlines)
+   ========================================================================== */
+:root[data-theme="pastel"] {
+  --bg: #f6f4ff;
+  --panel: #ffffff;
+  --panel2: #f3efff;
+  --border: #231f42;
+  --text: #1e1b4b;
+  --muted: #5b5585;
+  --acc: #ec4899;
+}
+:root[data-theme="pastel"] body {
+  background:
+    radial-gradient(circle at 8% 4%, #ffe5f1 0%, transparent 38%),
+    radial-gradient(circle at 92% 8%, #dcf3ff 0%, transparent 40%),
+    #f6f4ff;
+  color: var(--text);
+}
+:root[data-theme="pastel"] h1 {
+  background: linear-gradient(90deg, #1e1b4b, #db2777, #7c3aed);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="pastel"] .toolbar {
+  background: rgba(246, 244, 255, 0.92);
+  border-bottom: 2px solid #231f42;
+}
+:root[data-theme="pastel"] .stat b,
+:root[data-theme="pastel"] .bname,
+:root[data-theme="pastel"] #market h3,
+:root[data-theme="pastel"] #pet-grid h3,
+:root[data-theme="pastel"] .schedule-title,
+:root[data-theme="pastel"] .schedule-tbl tbody th { color: #1e1b4b; }
+:root[data-theme="pastel"] :is(.card, #market article, #pet-grid article, #market-filters, #pet-filters, .stat, .schedule-wrap) {
+  border: 2px solid #231f42;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #231f42;
+}
+:root[data-theme="pastel"] :is(.card:hover, #market article:hover) {
+  border-color: #231f42;
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 #231f42;
+}
+:root[data-theme="pastel"] .tab {
+  border: 2px solid #231f42;
+  color: #3d3768;
+  box-shadow: 2px 2px 0 #231f42;
+}
+:root[data-theme="pastel"] .tab:hover { color: #1e1b4b; background: #fff9db; }
+:root[data-theme="pastel"] .tab.active {
+  background: #ffde59;
+  color: #1e1b4b;
+  border-color: #231f42;
+  box-shadow: 2px 2px 0 #231f42;
+}
+:root[data-theme="pastel"] .tab .count { background: rgba(35, 31, 66, 0.10); color: #1e1b4b; }
+:root[data-theme="pastel"] :is(#search, .size-btn, .theme-switcher select, #market input, #market select, #market button, #pet-atlas input, #pet-atlas select, #pet-atlas button) {
+  border: 2px solid #231f42;
+  color: #1e1b4b;
+  background: #ffffff;
+}
+:root[data-theme="pastel"] .size-btn.active,
+:root[data-theme="pastel"] .size-btn:hover { background: #ffde59; color: #1e1b4b; border-color: #231f42; }
+:root[data-theme="pastel"] .boss-row { border: 1.5px solid #231f42; }
+:root[data-theme="pastel"] .bspr { background: #e8e2ff; }
+:root[data-theme="pastel"] .zcoords,
+:root[data-theme="pastel"] .bmeta code { color: #3d3768; }
+:root[data-theme="pastel"] .note { color: #9a3412; background: #ffedd5; border: 1.5px solid #231f42; }
+:root[data-theme="pastel"] .schedule-tbl thead th { background: #fce7f3; color: #9d174d; }
+:root[data-theme="pastel"] .schedule-tbl tbody th { background: #ede9fe; }
+:root[data-theme="pastel"] #market h2 { color: #be185d; }
+:root[data-theme="pastel"] #market button:hover { background: #ffde59; border-color: #231f42; }
+:root[data-theme="pastel"] #market .price,
+:root[data-theme="pastel"] #market .stall-link { color: #c2410c; }
+:root[data-theme="pastel"] #market .seller { color: #2563eb; border-top: 2px solid #e2dcf9; }
+:root[data-theme="pastel"] #market .bonus { color: #059669; }
+:root[data-theme="pastel"] #market .gems { color: #7c3aed; }
+:root[data-theme="pastel"] #market summary { color: #2563eb; }
+:root[data-theme="pastel"] #market .item-icon-frame { border: 2px solid #231f42; background: #f3efff; }
+:root[data-theme="pastel"] #item-tooltip {
+  background: #fffdf7;
+  border: 2px solid #231f42;
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 #231f42;
+  color: #1e1b4b;
+}
+:root[data-theme="pastel"] #item-tooltip .tip-head { border-bottom: 2px solid #e2dcf9; }
+:root[data-theme="pastel"] #item-tooltip .item-icon-frame { background: #f3efff; border: 2px solid #231f42; }
+:root[data-theme="pastel"] #item-tooltip .tip-title { color: #be185d; }
+:root[data-theme="pastel"] #item-tooltip .attributes { color: #1e1b4b; }
+:root[data-theme="pastel"] #pet-atlas { --mint: #0d9488; }
+:root[data-theme="pastel"] #pet-grid article > div > span { background: radial-gradient(#e9e3ff, #ffffff); }
+:root[data-theme="pastel"] #pet-skill-tip {
+  background: #fffdf7;
+  border: 2px solid #231f42;
+  box-shadow: 5px 5px 0 #231f42;
+  color: #1e1b4b;
+}
+:root[data-theme="pastel"] #pet-skill-tip strong { color: #0d9488; }
+:root[data-theme="pastel"] #pet-skill-tip small { color: #5b5585; }
+:root[data-theme="pastel"] #pet-skill-tip thead th { background: #ede9fe; color: #1e1b4b; }
+:root[data-theme="pastel"] #pet-skill-tip :is(td, th) { border-bottom-color: #d8d0f5; }
+:root[data-theme="pastel"] #pet-skill-tip .current-rank { background: #ccfbf1; color: #0f766e; }
