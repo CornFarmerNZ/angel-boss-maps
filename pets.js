@@ -33,15 +33,16 @@
   function rankTable(id) {
     const table = node('table');
     const head = table.createTHead().insertRow();
-    for (const title of ['Rank', 'Pet Lv.', 'MP cost', 'Effect values']) {
+    for (const title of ['Rank', 'Pet Lv.', 'MP cost', 'Cooldown', 'Range', 'Effect values']) {
       head.append(node('th', title));
     }
     const body = table.createTBody();
-    data.ranks[id].forEach(([cost, effect], i) => {
+    data.ranks[id].forEach(([cost, effect, cooldownMs, range], i) => {
       const row = body.insertRow();
       const level = 5 + i * 10;
       if (level <= 60 && level + 10 > 60) row.className = 'current-rank';
-      row.append(node('th', i + 1), node('td', level), node('td', cost ?? '—'), node('td', effect));
+      row.append(node('th', i + 1), node('td', level), node('td', cost ?? '—'),
+        node('td', (cooldownMs / 1000) + 's'), node('td', range ?? '—'), node('td', effect));
     });
     return table;
   }
@@ -54,7 +55,7 @@
     tip.setAttribute('aria-label', data.skills[id]);
     tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]),
       node('small', 'Rank 6 at pet Lv. 60 · Unlocks every 10 levels from Lv. 5'),
-      rankTable(id), node('small', 'Base values from game files. Levels above 200 are projected.'));
+      rankTable(id), node('small', 'Range is spell reach. A dash means no value is listed. Levels above 200 are projected.'));
     tip.hidden = false;
     tip.scrollTop = 0;
     button.setAttribute('aria-describedby', tip.id);
@@ -164,7 +165,7 @@
     pending = true;
     status.textContent = 'Loading pets…';
     try {
-      const response = await fetch('pets/cards.json?v=4');
+      const response = await fetch('pets/cards.json?v=5');
       if (!response.ok) throw Error();
       const catalog = await response.json();
       for (const p of catalog.pets) {
