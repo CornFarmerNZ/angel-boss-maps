@@ -18,6 +18,37 @@
     img.src = 'pets/' + file + '.png';
     return img;
   }
+  const tip = node('div');
+  tip.id = 'pet-skill-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.append(tip);
+  let activeSkill;
+  function hideTip() {
+    activeSkill?.removeAttribute('aria-describedby');
+    activeSkill = null;
+    tip.hidden = true;
+  }
+  function showTip(button) {
+    hideTip();
+    activeSkill = button;
+    const id = button.dataset.skill;
+    tip.replaceChildren(node('strong', data.skills[id]), node('div', data.descriptions[id]));
+    tip.hidden = false;
+    button.setAttribute('aria-describedby', tip.id);
+    const box = button.getBoundingClientRect();
+    const left = Math.min(box.left, document.documentElement.clientWidth - tip.offsetWidth - 12);
+    tip.style.left = Math.max(12, left) + 'px';
+    tip.style.top = (box.top >= tip.offsetHeight + 12
+      ? box.top - tip.offsetHeight - 6 : box.bottom + 6) + 'px';
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!activeSkill?.contains(e.target)) hideTip();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', hideTip, {passive:true});
+  window.addEventListener('resize', hideTip);
+
   function card(p) {
     const article = node('article'), head = node('div'), info = node('div');
     article.style.setProperty('--family', colors[p.family]);
@@ -42,7 +73,16 @@
     const skills = node('ul');
     for (const id of p.skills) {
       const row = node('li');
-      row.append(icon('i' + id), data.skills[id]);
+      const button = node('button');
+      button.type = 'button';
+      button.dataset.skill = id;
+      button.append(icon('i' + id), data.skills[id]);
+      button.onpointerenter = e => { if (e.pointerType !== 'touch') showTip(button); };
+      button.onpointerleave = e => { if (e.pointerType !== 'touch' && activeSkill === button) hideTip(); };
+      button.onfocus = () => { if (button.matches(':focus-visible')) showTip(button); };
+      button.onblur = () => { if (activeSkill === button) hideTip(); };
+      button.onclick = () => showTip(button);
+      row.append(button);
       skills.append(row);
     }
     article.append(p.skills.length ? skills : node('small','No skills listed for this form'));
@@ -70,6 +110,7 @@
     else if (sort) results.sort((a,b) => b.stats[sort] - a.stats[sort]);
     else if (scope === 'ranked') results.sort((a,b) => b.rank.at(-1) - a.rank.at(-1) || a.name.localeCompare(b.name));
     else if (scope === 'fusion') results.sort((a,b) => b.skills.length - a.skills.length || a.fusion[0] - b.fusion[0]);
+    hideTip();
     grid.replaceChildren();
     shown = 0;
     next();
@@ -79,7 +120,7 @@
     pending = true;
     status.textContent = 'Loading pets…';
     try {
-      const response = await fetch('pets/cards.json?v=1');
+      const response = await fetch('pets/cards.json?v=2');
       if (!response.ok) throw Error();
       const catalog = await response.json();
       for (const p of catalog.pets) {
@@ -104,6 +145,7 @@
   get('filters').onreset = () => setTimeout(filter);
   more.onclick = next;
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+    hideTip();
     if (btn === tab) {
       history.replaceState(null,'','#pets');
       load();
