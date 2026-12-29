@@ -919,14 +919,106 @@
     // Legacy listing (no rich details): equipment.bonuses holds only genuine rolled bonuses
     return (item.equipment?.bonuses?.length || 0) > 0 || /Base bonuses/i.test(rawDetails);
   }
-  function filterStalls(f, forceSide) {
-    let rawQ = (f.q || '').trim();
+  /* Smart Shorthand Search (e.g. "150s sb", "140a staff", "140a wand", "150s bow") */
+  const SLOT_ALIASES = {
+    sb: ['Shadow Blade'],
+    shadowblade: ['Shadow Blade'],
+    dagger: ['Shadow Blade'],
+    staff: ['Staff'],
+    wand: ['Staff'],
+    bow: ['Bow'],
+    sword: ['Sword'],
+    swd: ['Sword'],
+    axe: ['Axe'],
+    spear: ['Spear'],
+    lance: ['Spear'],
+    hammer: ['Hammer'],
+    mace: ['Hammer'],
+    blade: ['Blade', 'Shadow Blade'],
+    shield: ['Shield'],
+    armor: ['Armor'],
+    armour: ['Armor'],
+    helm: ['Headgear'],
+    helmet: ['Headgear'],
+    headgear: ['Headgear'],
+    glove: ['Gloves'],
+    gloves: ['Gloves'],
+    boot: ['Boots'],
+    boots: ['Boots'],
+    shoe: ['Boots'],
+    shoes: ['Boots'],
+    mount: ['Mount'],
+    ride: ['Mount'],
+    mecha: ['Mecha'],
+    mech: ['Mecha'],
+  };
+  function parseSearchQuery(rawInput) {
+    let rawQ = (rawInput || '').trim();
     let ownerFilter = '';
     rawQ = rawQ.replace(/(?:^|\s)owner:(?:"((?:\\.|[^"\\])*)"|(\S+))/gi, (_, quoted, bare) => {
       ownerFilter = (quoted != null ? quoted.replace(/\\(.)/g, '$1') : (bare || '')).toLowerCase();
       return '';
     }).trim();
-    const words = rawQ ? rawQ.toLowerCase().split(/\s+/) : [];
+    rawQ = rawQ.replace(/\bshadow\s+blade\b/gi, 'shadowblade');
+    const tokens = rawQ ? rawQ.split(/\s+/) : [];
+    const hasLvTier = tokens.some(t => /^\d{1,3}[sa]$/i.test(t));
+    const hasAlias = tokens.some(t => Object.prototype.hasOwnProperty.call(SLOT_ALIASES, t.toLowerCase()));
+    let lvFilter = null;
+    let tierFilter = '';
+    const slotFilters = [];
+    const words = [];
+    for (const tok of tokens) {
+      const lt = tok.match(/^(\d{1,3})([sa])$/i);
+      if (lt) {
+        lvFilter = Number(lt[1]);
+        tierFilter = lt[2].toLowerCase();
+        continue;
+      }
+      const lower = tok.toLowerCase();
+      if (hasAlias && lvFilter == null && /^\d{2,3}$/.test(tok)) {
+        lvFilter = Number(tok);
+        continue;
+      }
+      if ((hasLvTier || lvFilter != null || lower === 'sb' || lower === 'shadowblade') && Object.prototype.hasOwnProperty.call(SLOT_ALIASES, lower)) {
+        slotFilters.push(SLOT_ALIASES[lower]);
+        continue;
+      }
+      words.push(lower);
+    }
+    return { ownerFilter, lvFilter, tierFilter, slotFilters, words };
+  }
+  function getItemLvSlotTier(item, catText) {
+    const cleanCat = stripColorCodes(catText);
+    const cleanDet = stripColorCodes(item.details || '');
+    const lvMatch = cleanCat.match(/Item LV\.\s*(\d+)/i) || cleanDet.match(/Item LV\.\s*(\d+)/i);
+    const lv = lvMatch ? Number(lvMatch[1]) : null;
+    const catHead = (cleanCat.split(/\r?\n/)[0] || '').split('/')[0].trim();
+    const detLines = cleanDet.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const detHead = (detLines.find(l => /Weight:/i.test(l) && !/^Weight:/i.test(l)) || '').split('/')[0].trim();
+    const slot = catHead || detHead;
+    const meta = item.id != null ? state.itemMeta.get(String(item.id)) : null;
+    let tier = '';
+    if (meta?.c === 'gold') tier = 's';
+    else if (meta?.c === 'cyan') tier = 'a';
+    else if (item.details) {
+      const l0 = String(item.details).split(/\r?\n/)[0] || '';
+      if (/\/c\$3/i.test(l0)) tier = 's';
+      else if (/\/c#00f7ff/i.test(l0)) tier = 'a';
+    }
+    return { lv, slot, tier };
+  }
+  function matchesSlotGroup(slot, detHead, group) {
+    const s = slot.toLowerCase();
+    return group.some(target => {
+      const t = target.toLowerCase();
+      if (t === 'mount') return /\bmount\b/i.test(slot) || /\bmount\b/i.test(detHead);
+      if (t === 'mecha') return s === 'mecha';
+      return s === t;
+    });
+  }
+
+  function filterStalls(f, forceSide) {
+    const { ownerFilter, lvFilter, tierFilter, slotFilters, words } = parseSearchQuery(f.q);
     const seen = new Set(), listings = [], stallMap = new Map();
 
     for (const s of data) {
@@ -946,6 +1038,16 @@
         const pierce = it.equipment?.piercings ?? 0;
         if (enh < f.enh || pierce < f.minSockets) continue;
         if (f.hasGreen && !hasRealGreenStat(it)) continue;
+        if (lvFilter != null || tierFilter || slotFilters.length) {
+          const catText = it.id != null ? (state.catalog.get(String(it.id))?.[1] || '') : '';
+          const { lv, slot, tier } = getItemLvSlotTier(it, catText);
+          if (lvFilter != null && lv !== lvFilter) continue;
+          if (tierFilter && tier !== tierFilter) continue;
+          if (slotFilters.length) {
+            const detHead = stripColorCodes(it.details || '');
+            if (!slotFilters.every(grp => matchesSlotGroup(slot, detHead, grp))) continue;
+          }
+        }
         if (words.length) {
           const tipTxt = itemTooltipText(it).replace(colourRegex, '');
           const pb = getPetBase(it);
@@ -1440,14 +1542,14 @@
   function mountFilters() {
     $('cmp-filter-mount').replaceChildren(buildFilterBar({
       filter: state.cmpFilter, defaultSort: 'stalls', showSide: false,
-      placeholder: 'Search item, seller, gem, or stat…',
+      placeholder: 'Search item, seller, or 150s sb / 140a staff…',
       sortOptions: [['stalls', 'Most popular'], ['qty-desc', 'Highest quantity'], ['price-asc', 'Lowest price'], ['price-desc', 'Highest price'], ['name', 'Item name']],
       onUpdate: () => { state.cmpLimit = 12; renderCompareSection(); },
       onReset: () => { state.cmpLimit = 12; mountFilters(); renderCompareSection(); },
     }));
     $('stl-filter-mount').replaceChildren(buildFilterBar({
       filter: state.stlFilter, defaultSort: 'newest', showSide: true,
-      placeholder: 'Item, seller, stall title, gem, or owner:Name',
+      placeholder: 'Item, seller, owner:Name, or 150s bow / 140a wand…',
       sortOptions: [['newest', 'Newest'], ['price-asc', 'Lowest price'], ['price-desc', 'Highest price'], ['items', 'Most items'], ['name', 'Seller name']],
       onUpdate: () => { state.stlLimit = 12; renderClassicSection(); },
       onReset: () => { state.stlLimit = 12; mountFilters(); renderClassicSection(); },
