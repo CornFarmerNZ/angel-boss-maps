@@ -3,7 +3,7 @@
   const DATA_URL = 'https://gist.githubusercontent.com/CornFarmerNZ/fa3634688a9c9337bebd3774e2d96a96/raw/stalls.json';
   const ICONS_URL = 'item_icons/index.json';
   const DETAILS_URL = 'item_icons/details.json';
-  const META_URL = 'market_assets/item_meta.json';
+  const META_URL = 'market_assets/item_meta.json?v=2';
 
   const colourRegex = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
   const fmtComma = new Intl.NumberFormat();
@@ -235,7 +235,7 @@
         const sp = el('span', '', 'item-sprite');
         sp.setAttribute('role', 'img');
         sp.setAttribute('aria-label', name);
-        sp.style.backgroundImage = 'url("market_assets/icons_fixed.png")';
+        sp.style.backgroundImage = 'url("market_assets/icons_fixed.png?v=2")';
         sp.style.backgroundPosition = `${-col * state.fixedIcons.cell}px ${-row * state.fixedIcons.cell}px`;
         return sp;
       }

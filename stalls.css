@@ -504,7 +504,7 @@ body:has(#market:not([hidden])) .toolbar { position: static; }
 #ao-tooltip .aot-icon-frame.frame-gold::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 2px;
   z-index: -1;
   pointer-events: none;
   background: url("market_assets/frame_gold.svg") center / 100% 100% no-repeat;
@@ -514,7 +514,7 @@ body:has(#market:not([hidden])) .toolbar { position: static; }
 #ao-tooltip .aot-icon-frame.frame-cyan::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 2px;
   z-index: -1;
   pointer-events: none;
   background: url("market_assets/frame_cyan.svg") center / 100% 100% no-repeat;
