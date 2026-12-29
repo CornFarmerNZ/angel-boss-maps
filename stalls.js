@@ -1133,6 +1133,20 @@
   }
 
   /* Vending Window Builder */
+  function makeSocketPips(item, extraCls = '') {
+    const piercings = item.equipment?.piercings || 0;
+    const filled = item.equipment?.gems?.length || 0;
+    const total = Math.min(5, Math.max(piercings, filled));
+    if (total <= 0) return null;
+    const cappedFilled = Math.min(filled, total);
+    const sock = el('span', '', `v-sockets${extraCls ? ` ${extraCls}` : ''}`);
+    const label = `${cappedFilled}/${total} socket${total === 1 ? '' : 's'} filled`;
+    sock.title = label;
+    sock.setAttribute('aria-label', label);
+    for (let i = 0; i < total; i++) sock.append(el('span', '', `v-pip${i < cappedFilled ? ' filled' : ''}`));
+    return sock;
+  }
+
   function buildVendingWindow(stall, opts = {}) {
     const sk = stallKey(stall);
     const sellItems = stall.items.filter(i => !i.buying && !hasLegacyDisclaimer(i));
@@ -1213,13 +1227,8 @@
         const info = el('div', '', 'v-info');
         const nameLine = el('div', '', 'v-name-line');
         nameLine.append(el('span', name, 'v-name'));
-        const piercings = item.equipment?.piercings || 0;
-        if (piercings > 0) {
-          const filled = item.equipment?.gems?.length || 0;
-          const sock = el('span', '', 'v-sockets');
-          for (let i = 0; i < piercings; i++) sock.append(el('span', '', `v-pip${i < filled ? ' filled' : ''}`));
-          nameLine.append(sock);
-        }
+        const sock = makeSocketPips(item);
+        if (sock) nameLine.append(sock);
         const pLine = el('div', '', 'v-price-line');
         const pLeft = el('span', '', 'v-price-val-wrap');
         pLeft.append(el('span', 'Unit Price: ', 'v-price-label'), makePriceNode(item.price, item.currency));
@@ -1385,7 +1394,10 @@
             right.append(el('span', ratio >= 100 ? '>99×' : (pct > 999 ? `${Math.round(ratio)}×` : `+${pct}%`), 'grp-diff up'));
           }
         }
-        row.append(left, right);
+        const sock = makeSocketPips(o.item, 'grp-sockets');
+        row.append(left);
+        if (sock) row.append(sock);
+        row.append(right);
         attachTipHandlers(row, o.item, o.stall);
         row.addEventListener('click', () => openStallModal(o.stall, state.cmpSide));
         body.append(row);
