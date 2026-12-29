@@ -1315,15 +1315,16 @@
     for (const l of listings) {
       if (l.side !== state.cmpSide) continue;
       const gKey = l.item.id != null ? `id:${l.item.id}` : `name:${l.name.toLowerCase()}`;
-      if (!byItem.has(gKey)) byItem.set(gKey, { key: gKey, name: l.name, sample: l.item, totalQty: 0, offers: [] });
+      if (!byItem.has(gKey)) byItem.set(gKey, { key: gKey, name: l.name, sample: l.item, totalQty: 0, offers: [], sellers: new Set() });
       const g = byItem.get(gKey);
       g.totalQty += Number(l.item.quantity) || 0;
+      g.sellers.add(stallKey(l.stall));
       g.offers.push(l);
     }
     const groups = [...byItem.values()];
     const s = state.cmpFilter.sort;
-    if (s === 'stalls') groups.sort((a, b) => b.offers.length - a.offers.length || b.totalQty - a.totalQty);
-    else if (s === 'qty-desc') groups.sort((a, b) => b.totalQty - a.totalQty || b.offers.length - a.offers.length);
+    if (s === 'stalls') groups.sort((a, b) => b.sellers.size - a.sellers.size || b.offers.length - a.offers.length || b.totalQty - a.totalQty);
+    else if (s === 'qty-desc') groups.sort((a, b) => b.totalQty - a.totalQty || b.sellers.size - a.sellers.size);
     else if (s === 'price-asc') {
       const minG = g => Math.min(...g.offers.map(o => goldEquivalent(o.item.price, o.item.currency)));
       groups.sort((a, b) => minG(a) - minG(b));
@@ -1339,13 +1340,14 @@
     const frag = document.createDocumentFragment();
     for (const g of groups.slice(0, state.cmpLimit)) {
       const isBuy = state.cmpSide === 'buy';
+      const sellerCount = g.sellers.size;
       g.offers.sort((a, b) => (isBuy ? -1 : 1) * (goldEquivalent(a.item.price, a.item.currency) - goldEquivalent(b.item.price, b.item.currency)));
       const best = g.offers[0];
       const bestG = goldEquivalent(best.item.price, best.item.currency);
 
       const win = el('section', '', 'ao-window');
       const bar = el('div', '', 'ao-titlebar');
-      bar.append(el('span', isBuy ? 'Buy Market' : 'Sell Market', 'ao-title'), el('span', `${fmtComma.format(g.totalQty)} qty · ${g.offers.length} ${g.offers.length === 1 ? 'stall' : 'stalls'}`, 'ao-title-stat'));
+      bar.append(el('span', isBuy ? 'Buy Market' : 'Sell Market', 'ao-title'), el('span', `${fmtComma.format(g.totalQty)} qty · ${sellerCount} ${sellerCount === 1 ? 'stall' : 'stalls'}`, 'ao-title-stat'));
       win.append(bar);
 
       const body = el('div', '', 'ao-body');
@@ -1354,7 +1356,7 @@
       const iconBox = el('div', '', `v-icon-slot${fCls ? ` ${fCls}` : ''}`);
       iconBox.append(makeSprite(best.item, best.name));
       const main = el('div', '', 'grp-main');
-      main.append(el('div', best.name, 'grp-name'), el('div', `Total stock: ${fmtComma.format(g.totalQty)} · ${g.offers.length} seller${g.offers.length === 1 ? '' : 's'}`, 'grp-stats'));
+      main.append(el('div', best.name, 'grp-name'), el('div', `Total stock: ${fmtComma.format(g.totalQty)} · ${sellerCount} seller${sellerCount === 1 ? '' : 's'}`, 'grp-stats'));
       const bestBox = el('div', '', 'grp-best');
       bestBox.append(el('div', isBuy ? 'Top Bid' : 'Lowest Ask', 'grp-best-lbl'), makePriceNode(best.item.price, best.item.currency));
       head.append(iconBox, main, bestBox);
@@ -1389,7 +1391,7 @@
         body.append(row);
       }
       if (g.offers.length > 3) {
-        const tgl = el('button', expanded ? 'Show fewer sellers ▲' : `Show all ${g.offers.length} sellers ▼`, 'grp-toggle');
+        const tgl = el('button', expanded ? 'Show fewer listings ▲' : `Show all ${g.offers.length} listings ▼`, 'grp-toggle');
         tgl.type = 'button';
         tgl.addEventListener('click', () => {
           if (expanded) state.expandedGroups.delete(g.key); else state.expandedGroups.add(g.key);
