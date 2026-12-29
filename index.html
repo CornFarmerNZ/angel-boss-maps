@@ -339,7 +339,7 @@
   .schedule-tbl tbody tr:last-child td { border-bottom: none; }
   .schedule-tbl tbody tr:hover td { background: rgba(232, 121, 249, 0.06); }
 </style>
-<link rel="stylesheet" href="stalls.css?v=6">
+<link rel="stylesheet" href="stalls.css?v=10">
 <link rel="stylesheet" href="pets.css?v=7">
 <link rel="stylesheet" href="themes.css?v=3">
 <script src="themes.js?v=2"></script>
@@ -374,28 +374,74 @@
 </div>
 
 <main id="market" hidden>
- <div class="market-heading">
-  <div><h2>Stall Gazing</h2><p>Angel LyceumA · Last observed stock and asking prices. Listings may have changed.</p></div>
-  <button id="reload-market" type="button">Refresh</button>
- </div>
- <form id="market-filters">
-  <label class="search-all">Search<input type="search" id="market-search" placeholder="Item, seller, gem, stat or coordinates"></label>
-  <label>Stall type<select id="kind"><option value="">All stalls</option><option>Gold</option><option>Silver</option><option>Normal</option></select></label>
-  <label>Offer<select id="side"><option value="">Selling and buying</option><option selected>Selling</option><option>Buying</option></select></label>
-  <label>Currency<select id="currency"><option value="">All currencies</option><option>Gold</option><option>100 million Angelic Voucher</option></select></label>
-  <label>Min price<input type="number" min="0" id="minimum" placeholder="0"></label>
-  <label>Max price<input type="number" min="0" id="maximum" placeholder="Any"></label>
-  <label>Min enhancement<input type="number" min="0" max="20" id="min-enhancement" placeholder="Any"></label>
-  <label>Min piercings<input type="number" min="0" max="5" id="min-piercings" placeholder="Any"></label>
-  <label>Sort by<select id="order"><option>Newest</option><option>Lowest price</option><option>Highest price</option><option>Item name</option></select></label>
-  <button type="reset">Clear filters</button>
- </form>
- <p id="market-status" role="status"></p>
- <section id="market-rows" aria-label="Stall listings"></section>
- <button id="more-listings" hidden>Show more</button>
+  <div class="sg-top-bar ao-window">
+    <div class="ao-titlebar">
+      <span class="ao-title">Stall Gazing · Venus(NEW)-1</span>
+      <div class="ao-title-right">
+        <span id="market-status" class="ao-title-stat" role="status"></span>
+        <span class="ao-title-sep"></span>
+        <a class="ao-btn" href="#sec-compare">Price Compare</a>
+        <a class="ao-btn" href="#sec-stalls">Stalls</a>
+        <button id="reload-market" class="ao-btn" type="button">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="price-legend">
+      <span>Price color key:</span>
+      <span class="leg"><i class="sw t0"></i>&lt;100K Grey</span>
+      <span class="leg"><i class="sw t1"></i>100K–999K Green</span>
+      <span class="leg"><i class="sw t2"></i>1M–9.9M White</span>
+      <span class="leg"><i class="sw t3"></i>10M–99.9M Blue</span>
+      <span class="leg"><i class="sw t4"></i>100M–999M Yellow</span>
+      <span class="leg"><i class="sw t5"></i>1B+ Purple</span>
+      <span class="leg sg-leg-note">100M V = 100,000,000 Gold eq.</span>
+    </div>
+  </div>
+
+  <p id="market-error" class="sg-error" role="alert" hidden></p>
+
+  <section id="sec-compare" class="page-section ao-window">
+    <div class="ao-titlebar">
+      <span class="ao-title">Price Compare · Top Items by Stall Offers</span>
+      <div class="ao-title-right">
+        <span id="cmp-summary" class="ao-title-stat">0 items</span>
+      </div>
+    </div>
+    <div class="ao-body section-body">
+      <div id="cmp-filter-mount"></div>
+      <div id="cmp-tabs-mount"></div>
+      <div id="cmp-grid" class="group-grid"></div>
+      <div id="cmp-more-wrap" class="load-more-wrap" hidden>
+        <button id="cmp-more-btn" class="ao-btn" type="button">Show more items</button>
+      </div>
+    </div>
+    <div class="ao-footer">
+      <span class="ao-title-stat">Click any seller row to open their full Vending Window.</span>
+      <span class="ao-title-stat">Ranked by most stall offers by default</span>
+    </div>
+  </section>
+
+  <section id="sec-stalls" class="page-section ao-window">
+    <div class="ao-titlebar">
+      <span class="ao-title">Classic Windows · Live Stalls (Venus(NEW)-1)</span>
+      <div class="ao-title-right">
+        <span id="stl-summary" class="ao-title-stat">0 stalls</span>
+      </div>
+    </div>
+    <div class="ao-body section-body">
+      <div id="stl-filter-mount"></div>
+      <div id="stl-grid" class="v-grid"></div>
+      <div id="stl-more-wrap" class="load-more-wrap" hidden>
+        <button id="stl-more-btn" class="ao-btn" type="button">Show more items</button>
+      </div>
+    </div>
+    <div class="ao-footer">
+      <span class="ao-title-stat">Last observed stock and asking prices · Listings may have changed.</span>
+      <span class="ao-title-stat">Click (x, y) or pin icon to copy stall location</span>
+    </div>
+  </section>
 </main>
 <script src="gallery.js?v=2" defer></script>
-<script src="stalls.js?v=9" defer></script>
+<script src="stalls.js?v=10" defer></script>
 <script src="fusion.js?v=9" defer></script>
 <script src="pets.js?v=12" defer></script>
 <script src="shp-anim.js?v=4" defer></script>
