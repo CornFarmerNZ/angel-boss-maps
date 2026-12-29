@@ -590,10 +590,25 @@
   }
   function detectTooltipKind(item, name, catMeta) {
     if (item.gachaDrops?.length || parseGachaDrops(item.details).length) return 'gacha';
-    if (item.pet || /^Pet\b/i.test(catMeta.category) || (/egg/i.test(name) && /education|pet/i.test(item.details || catMeta.descLines.join(' ')))) return 'pet';
+    if (item.pet || /^Pet$/i.test(catMeta.category)) return 'pet';
     if (/scroll/i.test(catMeta.category) || /skill:/i.test(name)) return 'scroll';
     if (item.equipment || /\b(Headgear|Armor|Boots|Gloves|Blade|Sword|Spear|Bow|Axe|Staff|Wand|Shield|Mount|Ring|Necklace|Leg|Body|Foot|Hand)\b/i.test(catMeta.headerLine)) return 'equipment';
     return 'general';
+  }
+  function hasLegacyDisclaimer(item) {
+    if (isRichDetails(item.details)) return false;
+    const fullName = itemName(item);
+    const baseName = stripEnhSuffix(fullName);
+    const enh = item.equipment?.enhancement ?? Number(fullName.match(/\(\+(\d+)\)/)?.[1] || 0);
+    const entry = item.id != null ? state.catalog.get(String(item.id)) : null;
+    const catMeta = parseCatalogMeta(entry?.[1] || '');
+    const kind = detectTooltipKind(item, baseName, catMeta);
+    if (kind === 'pet') return !item.pet;
+    if (kind === 'equipment' && enh > 0) {
+      if (/\bMount\b/i.test(catMeta.headerLine)) return true;
+      if (!(item.equipment?.bonuses?.length)) return true;
+    }
+    return false;
   }
   function formatEquipSlotLine(headerLine) {
     const parts = headerLine.split('/').map(p => p.trim()).filter(Boolean);
@@ -922,6 +937,7 @@
       if (!f.kinds.has(s.type || 'Normal')) continue;
       for (let idx = 0; idx < s.items.length; idx++) {
         const it = s.items[idx];
+        if (hasLegacyDisclaimer(it)) continue;
         const side = it.buying ? 'buy' : 'sell';
         if (forceSide ? side !== forceSide : !f.sides.has(side)) continue;
         if (!f.currencies.has(it.currency)) continue;
@@ -1119,8 +1135,8 @@
   /* Vending Window Builder */
   function buildVendingWindow(stall, opts = {}) {
     const sk = stallKey(stall);
-    const sellItems = stall.items.filter(i => !i.buying);
-    const buyItems = stall.items.filter(i => i.buying);
+    const sellItems = stall.items.filter(i => !i.buying && !hasLegacyDisclaimer(i));
+    const buyItems = stall.items.filter(i => i.buying && !hasLegacyDisclaimer(i));
     let activeTab = opts.forceTab || state.stallTabs.get(sk);
     if (!activeTab) {
       if (opts.preferredSide === 'buy' && buyItems.length) activeTab = 'buy';
@@ -1411,7 +1427,7 @@
     $('cmp-filter-mount').replaceChildren(buildFilterBar({
       filter: state.cmpFilter, defaultSort: 'stalls', showSide: false,
       placeholder: 'Search item, seller, gem, or stat…',
-      sortOptions: [['stalls', 'Most stalls'], ['qty-desc', 'Highest quantity'], ['price-asc', 'Lowest price'], ['price-desc', 'Highest price'], ['name', 'Item name']],
+      sortOptions: [['stalls', 'Most popular'], ['qty-desc', 'Highest quantity'], ['price-asc', 'Lowest price'], ['price-desc', 'Highest price'], ['name', 'Item name']],
       onUpdate: () => { state.cmpLimit = 12; renderCompareSection(); },
       onReset: () => { state.cmpLimit = 12; mountFilters(); renderCompareSection(); },
     }));
