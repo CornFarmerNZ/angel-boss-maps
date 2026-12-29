@@ -7,11 +7,6 @@
 
   const colourRegex = /\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)/ig;
   const fmtComma = new Intl.NumberFormat();
-  const STAT_OPTIONS = [
-    ['', 'Any stat'], ['ATK', 'ATK'], ['MATK', 'MATK'], ['DEF', 'DEF'], ['MDEF', 'MDEF'],
-    ['Max HP', 'Max HP'], ['Max MP', 'Max MP'], ['ACC', 'ACC'], ['EVA', 'EVA'],
-    ['CRI', 'CRI'], ['CATK', 'CATK'], ['MOV', 'MOV / Move Speed'],
-  ];
 
   const $ = id => document.getElementById(id);
   const market = $('market');
@@ -26,7 +21,7 @@
       advOpen: false,
       kinds: new Set(['Normal', 'Silver', 'Gold']),
       currencies: new Set(['Gold', '100 million Angelic Voucher']),
-      stat: '',
+      hasGreen: false,
       enh: 0,
       minSockets: 0,
     };
@@ -664,7 +659,9 @@
       if (item.collectionLine) mb.append(el('div', item.collectionLine, 'aot-meta-line'));
       if (mb.childNodes.length) frag.append(mb);
 
-      const merged = mergeStats(catMeta.stats, parseBonusList(item.equipment?.bonuses));
+      const isMount = /\bMount\b/i.test(catMeta.headerLine);
+      const feedBonuses = (enh > 0 && isMount) ? mountEvolutionFeedBonuses(catMeta.stats, enh) : [];
+      const merged = mergeStats(catMeta.stats, [...feedBonuses, ...parseBonusList(item.equipment?.bonuses)]);
       if (catMeta.attackSpeed || merged.length) {
         frag.append(el('hr', '', 'aot-divider'));
         if (catMeta.attackSpeed) frag.append(el('div', catMeta.attackSpeed, 'aot-atkspd'));
@@ -681,7 +678,9 @@
           stBox.append(row);
         }
         frag.append(stBox);
-        if (enh > 0 && !(item.equipment?.bonuses?.length)) {
+        if (enh > 0 && isMount) {
+          frag.append(el('div', `Mount Evolution Feed (+${enh}): ATK/MATK +8%/lv (min +1), MOV +2%/lv. Extra rolled green bonuses aren't in stalls.json for this legacy listing.`, 'aot-missing-note'));
+        } else if (enh > 0 && !(item.equipment?.bonuses?.length)) {
           frag.append(el('div', `Pestle (+${enh}) green bonus stats aren't in stalls.json for this listing.`, 'aot-missing-note'));
         }
       }
@@ -807,24 +806,103 @@
     node.addEventListener('pointerleave', hideTip);
   }
 
+  /* Mount Evolution Feed Math (verified against live enhanced mounts: +8% ceil ATK/MATK, min +1, +2% MOV per level) */
+  function mountEvolutionFeedBonuses(baseStats, enh) {
+    if (!enh || enh <= 0) return [];
+    let baseAtk = 0, baseMatk = 0;
+    for (const st of (baseStats || [])) {
+      const k = st.label.toLowerCase();
+      if (k === 'atk') baseAtk = parseInt(st.base, 10) || 0;
+      else if (k === 'matk') baseMatk = parseInt(st.base, 10) || 0;
+    }
+    return [
+      { label: 'ATK', val: String(baseAtk > 0 ? Math.ceil(baseAtk * 0.08) * enh : enh) },
+      { label: 'MATK', val: String(baseMatk > 0 ? Math.ceil(baseMatk * 0.08) * enh : enh) },
+      { label: 'MOV', val: `${2 * enh}%` },
+    ];
+  }
+
   /* Filter Engine */
   function countActiveAdv(f) {
     let n = 0;
     if (f.kinds.size < 3) n++;
     if (f.currencies.size < 2) n++;
-    if (f.stat) n++;
+    if (f.hasGreen) n++;
     if (f.enh > 0) n++;
     if (f.minSockets > 0) n++;
     return n;
   }
-  function itemHasStat(item, statKey) {
-    if (!statKey) return true;
-    const needle = statKey.toLowerCase();
-    const bonuses = (item.equipment?.bonuses || []).join(' ').toLowerCase();
-    if (needle === 'mov' ? /\bmov\b|move speed/.test(bonuses) : new RegExp(`\\b${needle.replace(/\s+/g, '\\s+')}\\b`, 'i').test(bonuses)) return true;
+  function hasRealGreenStat(item) {
+    const rawDetails = String(item.details || '');
+    // Exclude pets (green numbers in pet Attributes are training/stars, not equipment rolled bonuses)
+    if (item.pet || /Base Form:|^Pet\s/im.test(stripColorCodes(rawDetails))) return false;
     const cat = item.id != null ? (state.catalog.get(String(item.id))?.[1] || '') : '';
-    const clean = (cat + '\n' + (item.details || '')).replace(colourRegex, '');
-    return needle === 'mov' ? /\bmov\b|move speed/i.test(clean) : new RegExp(`\\b${needle.replace(/\s+/g, '\\s+')}\\b`, 'i').test(clean);
+    const enh = item.equipment?.enhancement ?? Number(itemName(item).match(/\(\+(\d+)\)/)?.[1] || 0);
+    const isRich = isRichDetails(rawDetails);
+
+    if (isRich) {
+      const isMount = /\bMount\b/i.test(rawDetails) || /\bMount\b/i.test(cat);
+      const whiteBases = new Map();
+      const baseNums = new Map();
+      const greenDeltas = new Map();
+      let anyOtherGreen = false;
+
+      for (const rawLine of rawDetails.replace(/\r/g, '').split('\n')) {
+        const plain = stripColorCodes(rawLine).trim();
+        if (!plain || /^─{3,}$/.test(plain)) continue;
+        if (/^(Can Equip|Usable|Weight:|Item LV\.|Durability|Collection:|PD Dismantle|Socketed Gems|<\[LSHIFT\]|\[Current Equipment\])/i.test(plain)) continue;
+        const hasGreen = /\/[cC](?:\$b|#00[fF][fF]00)/.test(rawLine);
+        const sm = plain.match(/^(Max HP|Max MP|ATK|MATK|DEF|MDEF|ACC|EVA|CRI|CATK|TATK|FATK|FDEF|IATK|MOV|Weight|Move Speed)\s+\+?(.+)$/i);
+        if (sm) {
+          const lbl = /^move speed$/i.test(sm[1]) ? 'mov' : sm[1].toLowerCase();
+          const rest = sm[2].trim();
+          const paren = rest.match(/^\d+(?:~\d+)?%?\s*\((\d+)(?:~\d+)?%?\s*\+\s*(\d+)%?\)$/);
+          if (paren) {
+            baseNums.set(lbl, parseInt(paren[1], 10) || 0);
+            if (hasGreen) greenDeltas.set(lbl, parseInt(paren[2], 10) || 0);
+          } else {
+            const numM = rest.match(/^(\d+)(?:~\d+)?%?$/);
+            if (numM) baseNums.set(lbl, parseInt(numM[1], 10) || 0);
+            if (hasGreen) {
+              const gVal = parseInt(rest, 10);
+              if (!Number.isNaN(gVal)) greenDeltas.set(lbl, gVal);
+            } else {
+              if (!whiteBases.has(lbl)) whiteBases.set(lbl, new Set());
+              whiteBases.get(lbl).add(rest.replace(/\s+/g, ''));
+            }
+          }
+        } else if (hasGreen) {
+          anyOtherGreen = true;
+        }
+      }
+
+      if (isMount) {
+        const feedAtk = enh > 0 ? ((baseNums.get('atk') || 0) > 0 ? Math.ceil(baseNums.get('atk') * 0.08) * enh : enh) : 0;
+        const feedMatk = enh > 0 ? ((baseNums.get('matk') || 0) > 0 ? Math.ceil(baseNums.get('matk') * 0.08) * enh : enh) : 0;
+        const feedMov = enh > 0 ? 2 * enh : 0;
+        for (const [lbl, delta] of greenDeltas.entries()) {
+          const feed = lbl === 'atk' ? feedAtk : lbl === 'matk' ? feedMatk : lbl === 'mov' ? feedMov : 0;
+          if (delta - feed > 0) return true;
+        }
+        return false;
+      }
+
+      if (enh === 0) return greenDeltas.size > 0 || anyOtherGreen;
+
+      // Enhanced non-mount with rich details: scraper already subtracts pestle bonus from equipment.bonuses,
+      // leaving rolled green stats + white base stats. Filter out exact white base matches.
+      for (const b of parseBonusList(item.equipment?.bonuses)) {
+        if (!b.val) continue;
+        const lbl = b.label.toLowerCase();
+        const wb = whiteBases.get(lbl);
+        if (wb && wb.has(b.val.replace(/\s+/g, ''))) continue;
+        return true;
+      }
+      return false;
+    }
+
+    // Legacy listing (no rich details): equipment.bonuses holds only genuine rolled bonuses
+    return (item.equipment?.bonuses?.length || 0) > 0 || /Base bonuses/i.test(rawDetails);
   }
   function filterStalls(f, forceSide) {
     let rawQ = (f.q || '').trim();
@@ -851,7 +929,7 @@
         const enh = it.equipment?.enhancement ?? Number(name.match(/\(\+(\d+)\)/)?.[1] || 0);
         const pierce = it.equipment?.piercings ?? 0;
         if (enh < f.enh || pierce < f.minSockets) continue;
-        if (f.stat && !itemHasStat(it, f.stat)) continue;
+        if (f.hasGreen && !hasRealGreenStat(it)) continue;
         if (words.length) {
           const tipTxt = itemTooltipText(it).replace(colourRegex, '');
           const pb = getPetBase(it);
@@ -983,12 +1061,22 @@
     }
     curField.append(curRow);
 
-    const statLbl = el('label', 'Stat');
-    const statSel = document.createElement('select');
-    for (const [val, txt] of STAT_OPTIONS) { const o = el('option', txt); o.value = val; statSel.append(o); }
-    statSel.value = f.stat;
-    statSel.addEventListener('change', () => { f.stat = statSel.value; refreshBadge(); cfg.onUpdate(); });
-    statLbl.append(statSel);
+    const greenField = el('div', '', 'toggle-group-field');
+    greenField.append(el('span', 'Green stat'));
+    const greenRow = el('div', '', 'toggle-row');
+    const greenBtn = el('button', '', `green-tgl-btn${f.hasGreen ? ' active' : ''}`);
+    greenBtn.type = 'button';
+    greenBtn.title = 'Show only items with rolled green bonus stats (excludes pestles & ride feed)';
+    greenBtn.setAttribute('aria-pressed', f.hasGreen ? 'true' : 'false');
+    greenBtn.append(el('span', '', 'g-dot'), el('span', 'Has green stat'));
+    greenBtn.addEventListener('click', () => {
+      f.hasGreen = !f.hasGreen;
+      greenBtn.classList.toggle('active', f.hasGreen);
+      greenBtn.setAttribute('aria-pressed', f.hasGreen ? 'true' : 'false');
+      refreshBadge(); cfg.onUpdate();
+    });
+    greenRow.append(greenBtn);
+    greenField.append(greenRow);
 
     const enhLbl = el('label', 'Min Enhance (0–15)');
     const enhBox = el('div', '', 'enh-control');
@@ -1023,7 +1111,7 @@
       else if (old) old.remove();
     }
 
-    advPanel.append(kindField, curField, statLbl, enhLbl, sockField);
+    advPanel.append(kindField, curField, greenField, enhLbl, sockField);
     wrap.append(advPanel);
     return wrap;
   }

@@ -905,6 +905,41 @@ body:has(#market:not([hidden])) .toolbar { position: static; }
 }
 #market .cur-ico-btn .item-sprite { transform: scale(0.68); transform-origin: center; }
 
+/* Has Green Stat Toggle Button */
+#market .green-tgl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  color: #cdd4ca;
+  background: linear-gradient(180deg, #4b4f48 0%, #383b35 100%);
+  border: 1px solid #7c8277;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#market .green-tgl-btn .g-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+#market .green-tgl-btn.active {
+  color: #c8ffcf;
+  background: linear-gradient(180deg, #275e33 0%, #1a4022 100%);
+  border-color: #48f261;
+  box-shadow: 0 0 6px rgba(72, 242, 97, 0.35);
+}
+#market .green-tgl-btn.active .g-dot {
+  background: #48f261;
+  border-color: #e6ffe9;
+  box-shadow: 0 0 5px rgba(72, 242, 97, 0.8);
+}
+
 /* Enhance Slider & 5-Square Socket Pips */
 #market .enh-control {
   display: flex;
