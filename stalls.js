@@ -276,14 +276,243 @@
   }
 
   /* Authentic Slate-Glass Tooltip */
+  function stripColorCodes(raw) {
+    return String(raw || '').replace(colourRegex, '');
+  }
+  function isRichDetails(raw) {
+    const d = String(raw || '');
+    if (!d.trim()) return false;
+    return /─|Can Equip|Base Form:|Weight:|Usable|Collection:|LSHIFT|PD Dismantle/i.test(d);
+  }
+  function createColorParser() {
+    let cls = '';
+    let hex = '';
+    const applyTag = tag => {
+      const t = tag.toLowerCase();
+      if (t === '/c*') { cls = ''; hex = ''; return; }
+      if (t === '/c$b' || t === '/c#00ff00') { cls = 'aot-green'; hex = ''; return; }
+      if (t === '/c$3') { cls = 'aot-gold'; hex = ''; return; }
+      if (t === '/c$2') { cls = 'aot-cyan'; hex = ''; return; }
+      if (t === '/c$4' || t === '/c#777777') { cls = 'aot-muted'; hex = ''; return; }
+      if (t === '/c#c894ff') { cls = 'aot-purple'; hex = ''; return; }
+      if (t === '/c#9a9cf7') { cls = 'aot-gems-title'; hex = ''; return; }
+      if (t === '/c#ff0000') { cls = 'aot-req-red'; hex = ''; return; }
+      if (t === '/c#ffffff') { cls = ''; hex = ''; return; }
+      const hm = t.match(/^\/c(#[0-9a-f]{6})$/);
+      if (hm) { cls = ''; hex = hm[1]; }
+    };
+    return {
+      append(parent, rawText) {
+        const parts = String(rawText || '').split(/(\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*))/ig);
+        for (const part of parts) {
+          if (!part) continue;
+          if (/^\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*)$/i.test(part)) { applyTag(part); continue; }
+          if (cls || hex) {
+            const sp = el('span', part, cls);
+            if (hex) sp.style.color = hex;
+            parent.append(sp);
+          } else {
+            parent.append(document.createTextNode(part));
+          }
+        }
+      },
+      peek() { return { cls, hex }; },
+      reset() { cls = ''; hex = ''; },
+    };
+  }
   function renderColoredText(raw) {
     const box = el('div', '', 'aot-desc');
-    let isBonus = false;
-    for (const part of String(raw || '').split(/(\/c(?:\$[a-z0-9]|#[0-9a-f]{6}|\*))/ig)) {
-      if (/^\/c[$#*]/i.test(part)) isBonus = /^\/c(?:\$b|#00ff00)$/i.test(part);
-      else if (part) box.append(el('span', part, isBonus ? 'aot-green' : ''));
-    }
+    createColorParser().append(box, raw);
     return box;
+  }
+  function buildRichTooltipContent(item, stall, fullName, baseName, enh, rarity) {
+    const rawLines = String(item.details || '').replace(/\r/g, '').split('\n');
+    // Remove [Current Equipment] compare-header artifact and <[LSHIFT] Compare On/Off> footer
+    const cleaned = [];
+    for (const raw of rawLines) {
+      const plain = stripColorCodes(raw).trim();
+      if (/^<\[LSHIFT\]\s*Compare\s*(On|Off)>$/i.test(plain)) continue;
+      if (/^\[Current Equipment\]$/i.test(plain)) continue;
+      cleaned.push(raw);
+    }
+    while (cleaned.length && (!stripColorCodes(cleaned[cleaned.length - 1]).trim() || /^─{3,}$/.test(stripColorCodes(cleaned[cleaned.length - 1]).trim()))) {
+      cleaned.pop();
+    }
+    if (!cleaned.length) return null;
+
+    // Join wrapped "Collection: ... Value\n: 7" lines
+    const lines = [];
+    for (const raw of cleaned) {
+      const plain = stripColorCodes(raw).trim();
+      if (lines.length && /^:\s*\d/.test(plain) && /Value$/i.test(stripColorCodes(lines[lines.length - 1]).trim())) {
+        lines[lines.length - 1] = lines[lines.length - 1].trimEnd() + raw.trim();
+      } else {
+        lines.push(raw);
+      }
+    }
+
+    const frag = document.createDocumentFragment();
+    let isWide = false;
+    const parser = createColorParser();
+
+    // Title line (first line of item.details)
+    const titleRaw = lines[0];
+    const hasTitleTag = colourRegex.test(titleRaw);
+    colourRegex.lastIndex = 0;
+
+    const top = el('div', '', 'aot-top');
+    const fCls = itemFrameClass(item);
+    const iconFrame = el('div', '', `aot-icon-frame${fCls ? ` ${fCls}` : ''}`);
+    iconFrame.append(makeSprite(item, baseName));
+
+    const headLines = el('div', '', 'aot-head-lines');
+    const nameEl = el('div', '', `aot-name${!hasTitleTag && rarity !== 'normal' && rarity !== 'white' ? ` rarity-${rarity}` : ''}`);
+    if (hasTitleTag) {
+      parser.append(nameEl, titleRaw);
+      parser.reset();
+    } else {
+      nameEl.append(document.createTextNode(stripColorCodes(titleRaw).trim() || baseName));
+      if (enh > 0 && !/\(\+\d+\)/.test(titleRaw)) nameEl.append(el('span', `(+${enh})`, 'aot-enh'));
+    }
+    headLines.append(nameEl);
+
+    // Split lines after title into header block (before first divider) and body
+    let bodyStart = lines.length;
+    for (let i = 1; i < lines.length; i++) {
+      const p = stripColorCodes(lines[i]).trim();
+      if (/^─{3,}$/.test(p) || /^.+\s+─{3,}$/.test(p)) { bodyStart = i; break; }
+    }
+    const headerRest = lines.slice(1, bodyStart).filter(l => stripColorCodes(l).trim() !== '');
+    const metaBlock = el('div', '', 'aot-meta-block');
+    for (let i = 0; i < headerRest.length; i++) {
+      const lineNode = el('div', '', 'aot-meta-line');
+      parser.append(lineNode, headerRest[i].trim());
+      if (i < 2) headLines.append(lineNode);
+      else metaBlock.append(lineNode);
+    }
+    top.append(iconFrame, headLines);
+    frag.append(top);
+    if (metaBlock.childNodes.length) frag.append(metaBlock);
+
+    // Body lines
+    let i = bodyStart;
+    let inPetAttrs = false;
+    while (i < lines.length) {
+      const raw = lines[i];
+      const plain = stripColorCodes(raw).trim();
+      if (!plain) { i++; continue; }
+
+      if (/^─{3,}$/.test(plain)) {
+        inPetAttrs = false;
+        frag.append(el('hr', '', 'aot-divider'));
+        i++;
+        continue;
+      }
+      const inDiv = raw.match(/^(.+?)\s+─{3,}\s*$/);
+      if (inDiv) {
+        inPetAttrs = false;
+        const divRow = el('div', '', 'aot-inline-div');
+        parser.append(divRow, inDiv[1].trim());
+        frag.append(divRow);
+        i++;
+        continue;
+      }
+
+      if (/^Attributes:?$/i.test(plain)) {
+        inPetAttrs = true;
+        const lineEl = el('div', '', 'aot-pet-line');
+        parser.append(lineEl, raw.trim());
+        frag.append(lineEl);
+        i++;
+        continue;
+      }
+
+      if (inPetAttrs && /^\s+/.test(raw)) {
+        isWide = true;
+        const pLine = el('div', '', 'aot-pet-attr');
+        parser.append(pLine, raw.trim());
+        frag.append(pLine);
+        i++;
+        continue;
+      }
+      if (inPetAttrs) inPetAttrs = false;
+
+      // Check for gacha drop rows (group consecutive rows into aligned table)
+      const gachaMatch = plain.match(/^(.+?)\s*\*\s*(\d+)\s+(\d+(?:\.\d+)?%)$/);
+      if (gachaMatch) {
+        isWide = true;
+        const tbl = el('table', '', 'aot-gacha-tbl');
+        while (i < lines.length) {
+          const gRaw = lines[i];
+          const gPlain = stripColorCodes(gRaw).trim();
+          const gm = gPlain.match(/^(.+?)\s*\*\s*(\d+)\s+(\d+(?:\.\d+)?%)$/);
+          if (!gm) break;
+          const tr = el('tr');
+          const { cls: pCls, hex: pHex } = parser.peek();
+          // Advance parser state over gRaw in case a closing /c* is at end of last drop line
+          const dummy = document.createDocumentFragment();
+          parser.append(dummy, gRaw);
+          const colorCls = pCls || (pHex ? '' : 'aot-cyan');
+          const applyC = td => { if (colorCls) td.classList.add(colorCls); if (pHex) td.style.color = pHex; return td; };
+          tr.append(
+            applyC(el('td', gm[1].trim(), 'g-name')),
+            applyC(el('td', '*', 'g-star')),
+            applyC(el('td', gm[2], 'g-qty')),
+            applyC(el('td', gm[3], 'g-pct')),
+          );
+          tbl.append(tr);
+          i++;
+        }
+        frag.append(tbl);
+        continue;
+      }
+
+      // Pet attribute line (with Star Rating:)
+      if (/Star Rating:/i.test(plain)) {
+        if (/^\s+/.test(raw)) isWide = true;
+        const pLine = el('div', '', /^\s+/.test(raw) ? 'aot-pet-attr' : 'aot-pet-line');
+        parser.append(pLine, raw.trim());
+        frag.append(pLine);
+        i++;
+        continue;
+      }
+
+      // Attack Speed line
+      if (/^Attack Speed\s+\d+/i.test(plain)) {
+        const spLine = el('div', '', 'aot-atkspd');
+        parser.append(spLine, raw.trim());
+        frag.append(spLine);
+        i++;
+        continue;
+      }
+
+      // Equipment / mount stat row: e.g. "ATK           /c$b+5792~6030/c* (4348~4586/c$b+1444/c*)" or "MOV /c$b+65%/c* (50%/c$b+15%/c*)"
+      const stMatch = raw.trim().match(/^(Max HP|Max MP|ATK|MATK|DEF|MDEF|ACC|EVA|CRI|CATK|TATK|FATK|FDEF|MOV|Weight|Move Speed)\s+(\S.*)$/i);
+      if (stMatch && /^[+\d]/.test(stripColorCodes(stMatch[2]).trim())) {
+        const row = el('div', '', 'aot-stat-row');
+        row.append(el('span', stMatch[1]));
+        const val = el('span', '');
+        parser.append(val, stMatch[2].trim());
+        row.append(val);
+        frag.append(row);
+        i++;
+        continue;
+      }
+
+      // Default line (description, socket header, gem names, pet fields, etc.)
+      const lineEl = el('div', '', 'aot-desc-line');
+      parser.append(lineEl, raw.trim());
+      frag.append(lineEl);
+      i++;
+    }
+
+    if (stall) {
+      const sf = el('div', '', 'aot-seller-foot');
+      const pTxt = isVoucher(item.currency) ? `${item.price} V` : String(item.price);
+      sf.append(el('span', `${stall.owner} (${stall.type})`), el('span', `${pTxt} · ×${item.quantity}`));
+      frag.append(sf);
+    }
+    return { frag, isWide };
   }
   function parseCatalogMeta(catText) {
     const lines = String(catText || '').replace(colourRegex, '').split(/\r?\n/);
@@ -390,6 +619,10 @@
     const catMeta = parseCatalogMeta(catText);
     const kind = detectTooltipKind(item, baseName, catMeta);
     const rarity = detectRarity(item, baseName, catText);
+    if (isRichDetails(item.details)) {
+      const rich = buildRichTooltipContent(item, stall, fullName, baseName, enh, rarity);
+      if (rich) return rich;
+    }
     const frag = document.createDocumentFragment();
     let isWide = false;
 
