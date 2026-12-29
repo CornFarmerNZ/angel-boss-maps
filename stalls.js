@@ -1234,26 +1234,27 @@
 
     const frag = document.createDocumentFragment();
     for (const g of groups.slice(0, state.cmpLimit)) {
-      g.offers.sort((a, b) => goldEquivalent(a.item.price, a.item.currency) - goldEquivalent(b.item.price, b.item.currency));
+      const isBuy = state.cmpSide === 'buy';
+      g.offers.sort((a, b) => (isBuy ? -1 : 1) * (goldEquivalent(a.item.price, a.item.currency) - goldEquivalent(b.item.price, b.item.currency)));
       const best = g.offers[0];
       const bestG = goldEquivalent(best.item.price, best.item.currency);
 
       const win = el('section', '', 'ao-window');
       const bar = el('div', '', 'ao-titlebar');
-      bar.append(el('span', state.cmpSide === 'buy' ? 'Buy Market' : 'Sell Market', 'ao-title'), el('span', `${fmtComma.format(g.totalQty)} qty · ${g.offers.length} ${g.offers.length === 1 ? 'stall' : 'stalls'}`, 'ao-title-stat'));
+      bar.append(el('span', isBuy ? 'Buy Market' : 'Sell Market', 'ao-title'), el('span', `${fmtComma.format(g.totalQty)} qty · ${g.offers.length} ${g.offers.length === 1 ? 'stall' : 'stalls'}`, 'ao-title-stat'));
       win.append(bar);
 
       const body = el('div', '', 'ao-body');
       const head = el('div', '', 'grp-head');
-      const fCls = itemFrameClass(g.sample);
+      const fCls = itemFrameClass(best.item);
       const iconBox = el('div', '', `v-icon-slot${fCls ? ` ${fCls}` : ''}`);
-      iconBox.append(makeSprite(g.sample, g.name));
+      iconBox.append(makeSprite(best.item, best.name));
       const main = el('div', '', 'grp-main');
-      main.append(el('div', g.name, 'grp-name'), el('div', `Total stock: ${fmtComma.format(g.totalQty)} · ${g.offers.length} seller${g.offers.length === 1 ? '' : 's'}`, 'grp-stats'));
+      main.append(el('div', best.name, 'grp-name'), el('div', `Total stock: ${fmtComma.format(g.totalQty)} · ${g.offers.length} seller${g.offers.length === 1 ? '' : 's'}`, 'grp-stats'));
       const bestBox = el('div', '', 'grp-best');
-      bestBox.append(el('div', state.cmpSide === 'buy' ? 'Top Bid' : 'Lowest Ask', 'grp-best-lbl'), makePriceNode(best.item.price, best.item.currency));
+      bestBox.append(el('div', isBuy ? 'Top Bid' : 'Lowest Ask', 'grp-best-lbl'), makePriceNode(best.item.price, best.item.currency));
       head.append(iconBox, main, bestBox);
-      attachTipHandlers(head, g.sample, null);
+      attachTipHandlers(head, best.item, best.stall);
       body.append(head);
 
       const expanded = state.expandedGroups.has(g.key);
@@ -1269,9 +1270,14 @@
         right.append(makePriceNode(o.item.price, o.item.currency));
         if (oG === bestG) right.append(el('span', 'BEST', 'grp-diff best'));
         else if (bestG > 0) {
-          const ratio = oG / bestG;
-          const pct = Math.round((ratio - 1) * 100);
-          right.append(el('span', ratio >= 100 ? '>99×' : (pct > 999 ? `${Math.round(ratio)}×` : `+${pct}%`), 'grp-diff up'));
+          if (isBuy) {
+            const pct = Math.round(((bestG - oG) / bestG) * 100);
+            right.append(el('span', `-${pct}%`, 'grp-diff up'));
+          } else {
+            const ratio = oG / bestG;
+            const pct = Math.round((ratio - 1) * 100);
+            right.append(el('span', ratio >= 100 ? '>99×' : (pct > 999 ? `${Math.round(ratio)}×` : `+${pct}%`), 'grp-diff up'));
+          }
         }
         row.append(left, right);
         attachTipHandlers(row, o.item, o.stall);
