@@ -216,10 +216,15 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   }
 
   /* ---------- Bell Curve + Rarity-Tinted Outcome Cards ---------- */
+  const randomNote = document.createElement('p');
+  randomNote.className = 'fp-random-note';
+  randomNote.textContent = 'Higher tier items in the "Random" slot increase weighting towards actual average.';
+  randomNote.hidden = true;
+
   const curveBox = document.createElement('div');
   curveBox.id = 'fp-curve';
   curveBox.hidden = true;
-  range.after(curveBox);
+  range.after(randomNote, curveBox);
 
   const TIERS = [
     {key: 'Auspicious', color: '#d97706'},
@@ -235,9 +240,20 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
   let current = null;
   const SIGMA_3 = 20 / 3; // ±20 = 3σ (68-95-99.7 empirical rule)
 
+  function fmtNum(n) {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+
+  function fmtSigned(n) {
+    const s = Math.abs(n) < 0.05 ? '0' : fmtNum(Math.abs(n));
+    if (s === '0') return '0';
+    return (n > 0 ? '+' : '−') + s;
+  }
+
   function fmtPct(p) {
     if (p >= 10) return p.toFixed(1) + '%';
-    return p.toFixed(2) + '%';
+    if (p >= 0.01) return p.toFixed(2) + '%';
+    return p.toFixed(3) + '%';
   }
 
   function fmtOneIn(p) {
@@ -283,10 +299,13 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
 
     const sub = document.createElement('div');
     sub.className = 'fp-spot-sub';
-    const diff = id - current.average;
-    const offTxt = diff === 0 ? 'Exact average (±0)'
-      : 'Offset ' + (diff > 0 ? '+' : '') + diff + ' from avg';
+    const diff = id - current.mean;
+    const midDiff = id - current.average;
+    const offTxt = showEmpirical
+      ? (Math.abs(diff) < 0.05 ? 'Exact shifted avg (μ)' : 'Offset ' + fmtSigned(diff) + ' from μ (−1σ)')
+      : (diff === 0 ? 'Exact average (±0)' : 'Offset ' + fmtSigned(diff) + ' from avg');
     const tags = [offTxt];
+    if (showEmpirical && midDiff === 0) tags.push('Parent midpoint');
     if (showEmpirical && entry.pct != null) {
       tags.push(`Est. ${fmtPct(entry.pct)} (${fmtOneIn(entry.pct)})`);
     }
@@ -319,7 +338,7 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       curveBox.hidden = true;
       return;
     }
-    const {matches, average, mainId, secondId} = current;
+    const {matches, average, mean, mainId, secondId} = current;
     curveBox.hidden = false;
 
     const counts = {Auspicious: 0, Rare: 0, Uncommon: 0, Common: 0};
@@ -336,18 +355,20 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     const legend = document.createElement('div');
     legend.className = 'fp-legend';
     legend.textContent = showEmpirical
-      ? '3σ Empirical Rule (σ = 6.67) · Simulated odds'
+      ? '3σ Empirical Rule (σ = 6.67, μ −1σ) · ● Peak · ┆ Midpoint'
       : '● Red dot = Avg · ▬ Underline = Parents';
     head.append(spot, legend);
     curveBox.append(head);
 
     const step = 22;
     const svgW = Math.max(matches.length * step + 4, 220);
-    const svg = svgEl('svg', {viewBox: `0 0 ${svgW} 122`, class: 'fp-svg', role: 'img', 'aria-label': 'Fusion outcome probability curve'});
+    const svg = svgEl('svg', {viewBox: `0 -6 ${svgW} 128`, class: 'fp-svg', role: 'img', 'aria-label': 'Fusion outcome probability curve'});
     const minDist = Math.min(...matches.map(m => m.distance));
     const denom = showEmpirical ? (2 * SIGMA_3 * SIGMA_3) : 145;
     let avgX = svgW / 2;
+    let midX = null;
 
+    const minMidDist = showEmpirical ? Math.min(...matches.map(m => Math.abs(m.id - average))) : Infinity;
     matches.forEach((m, idx) => {
       const h = Math.round(12 + 86 * Math.exp(-(m.distance * m.distance) / denom));
       const x = idx * step + 3;
@@ -363,6 +384,9 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
         avgX = x + 8;
         g.append(svgEl('circle', {cx: x + 8, cy: y - 7, r: 3.5, class: 'fp-avg-dot'}));
       }
+      if (showEmpirical && midX == null && Math.abs(m.id - average) === minMidDist) {
+        midX = x + 8;
+      }
       if (m.id === mainId || m.id === secondId) {
         g.append(svgEl('rect', {x, y: 107, width: 16, height: 3.5, rx: 1.5, class: 'fp-parent-mark'}));
       }
@@ -375,10 +399,23 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       svg.append(g);
     });
 
+    if (showEmpirical && midX != null && Math.abs(midX - avgX) >= 12) {
+      svg.append(svgEl('line', {x1: midX, y1: 0, x2: midX, y2: 104, class: 'fp-mid-line'}));
+    }
+
     const lblMin = svgEl('text', {x: 4, y: 120, class: 'fp-axis'});
     lblMin.textContent = '#' + matches[0].id;
-    const lblAvg = svgEl('text', {x: Math.max(36, Math.min(svgW - 44, avgX)), y: 120, 'text-anchor': 'middle', class: 'fp-axis fp-axis-avg'});
-    lblAvg.textContent = '#' + average + ' Avg';
+    const avgLabelText = showEmpirical
+      ? (mean >= 1 ? '#' + fmtNum(mean) : fmtNum(mean).replace('-', '−')) + ' μ (−1σ)'
+      : '#' + fmtNum(average) + ' Avg';
+    const lblAvgX = Math.max(78, Math.min(svgW - 78, avgX));
+    const lblAvg = svgEl('text', {x: lblAvgX, y: 120, 'text-anchor': 'middle', class: 'fp-axis fp-axis-avg'});
+    lblAvg.textContent = avgLabelText;
+    if (showEmpirical && midX != null && Math.abs(midX - lblAvgX) >= 72 && midX < svgW - 60 && midX > 60) {
+      const lblMid = svgEl('text', {x: midX, y: 120, 'text-anchor': 'middle', class: 'fp-axis fp-axis-mid'});
+      lblMid.textContent = 'Mid #' + fmtNum(average);
+      svg.append(lblMid);
+    }
     const lblMax = svgEl('text', {x: svgW - 4, y: 120, 'text-anchor': 'end', class: 'fp-axis'});
     lblMax.textContent = '#' + matches[matches.length - 1].id;
     svg.append(lblMin, lblAvg, lblMax);
@@ -412,9 +449,9 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     simCheck.checked = showEmpirical;
     simCheck.addEventListener('change', () => {
       showEmpirical = simCheck.checked;
-      renderCurrent();
+      recompute();
     });
-    simLabel.append(simCheck, 'Empirical rule simulated odds (3σ)');
+    simLabel.append(simCheck, 'Empirical rule simulated odds (−1σ offset)');
     bar.append(simLabel);
     curveBox.append(bar);
 
@@ -423,7 +460,9 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
       const row = document.createElement('li');
       row.dataset.tier = m.tier;
       row.dataset.idx = idx;
-      row.title = `Distance from average ID: ${m.distance}`;
+      row.title = showEmpirical
+        ? `Distance from shifted avg (μ): ${m.distance.toFixed(1)} · Offset from midpoint: ${fmtSigned(m.id - average)}`
+        : `Distance from average ID: ${m.distance}`;
       if (m.pet.art) {
         const image = new Image();
         image.alt = '';
@@ -454,14 +493,11 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     setSpotlight(current.defaultEntry);
   }
 
-  function update() {
-    activeTier = 'All';
-    syncSlot(primarySlot, main.value);
-    syncSlot(secondarySlot, second.value);
-    swapBtn.hidden = !(main.value || second.value);
+  function recompute() {
     if (!main.value || !second.value) {
       current = null;
       range.textContent = '';
+      randomNote.hidden = true;
       list.replaceChildren();
       curveBox.replaceChildren();
       curveBox.hidden = true;
@@ -470,19 +506,34 @@ document.addEventListener('pet-catalog', ({detail: pets}) => {
     const mainId = Number(main.value);
     const secondId = Number(second.value);
     const average = (mainId + secondId) / 2;
+    const mean = showEmpirical ? average - SIGMA_3 : average;
     const rawMatches = entries
       .filter(({id}) => Math.abs(id - average) <= 20)
       .map(({id, pet}) => {
-        const distance = Math.abs(id - average);
+        const distance = Math.abs(id - mean);
         const w = Math.exp(-(distance * distance) / (2 * SIGMA_3 * SIGMA_3));
         return {id, pet, distance, tier: tierFor(distance), w};
       });
     const totalW = rawMatches.reduce((s, m) => s + m.w, 0) || 1;
     const matches = rawMatches.map(m => ({...m, pct: (m.w / totalW) * 100}));
+    if (activeTier !== 'All' && !matches.some(m => m.tier === activeTier)) {
+      activeTier = 'All';
+    }
     const defaultEntry = matches.reduce((best, m) => !best || m.distance < best.distance ? m : best, null);
-    current = {mainId, secondId, average, matches, defaultEntry};
-    range.textContent = 'Possible outcomes · Average ID ' + average + ' · ' + matches.length + ' IDs within ±20';
+    current = {mainId, secondId, average, mean, matches, defaultEntry};
+    range.textContent = showEmpirical
+      ? 'Possible outcomes · Shifted avg ' + fmtNum(mean).replace('-', '−') + ' (−1σ from midpoint ' + fmtNum(average) + ') · ' + matches.length + ' IDs within ±20'
+      : 'Possible outcomes · Average ID ' + average + ' · ' + matches.length + ' IDs within ±20';
+    randomNote.hidden = false;
     renderCurrent();
+  }
+
+  function update() {
+    activeTier = 'All';
+    syncSlot(primarySlot, main.value);
+    syncSlot(secondarySlot, second.value);
+    swapBtn.hidden = !(main.value || second.value);
+    recompute();
   }
 
   for (const select of [main, second]) {
